@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getAppData } from '../actions';
-import FarmerPortal from '../FarmerPortal';
+import { getAppData } from '@/lib/actions';
+import FarmerPortal from '@/components/FarmerPortal';
 
 export const metadata: Metadata = {
   title: 'Farmer Portal — MiwaConnect Kenya',

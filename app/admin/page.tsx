@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { getAdminData, updateFactoryPrice, logWeighbridgeAndPayout } from '../actions';
+import { getAdminData, updateFactoryPrice, logWeighbridgeAndPayout } from '@/lib/actions';
 
 export default function AdminPage({
   searchParams,
@@ -28,7 +28,7 @@ async function AdminDashboard({
   const resolved = await searchParams;
   if (resolved.pin !== (process.env.ADMIN_PIN || '2026')) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-100 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-stone-100 p-4 text-neutral-900">
         <form className="bg-white p-6 rounded-xl shadow max-w-sm w-full space-y-3">
           <h1 className="font-bold text-lg">Clerk / Admin Access</h1>
           <input name="pin" type="password" placeholder="Enter Admin PIN" className="w-full border p-2.5 rounded-lg" />
@@ -43,7 +43,7 @@ async function AdminDashboard({
   const { factories, bookings } = await getAdminData();
 
   return (
-    <div className="min-h-screen bg-stone-100 p-4 sm:p-6">
+    <div className="min-h-screen bg-stone-100 p-4 text-neutral-900 sm:p-6">
       <div className="max-w-5xl mx-auto space-y-8">
         <header className="flex justify-between items-center">
           <h1 className="text-2xl font-bold text-emerald-900">

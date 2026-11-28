@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { registerOrLoginFarmer, createBooking } from './actions';
-import type { AppData, Factory } from './types';
+import { registerOrLoginFarmer, createBooking } from '@/lib/actions';
+import type { AppData, Factory } from '@/lib/types';
 
 const DISTANCE_BANDS = ['0-15 km', '16-30 km', '31+ km'] as const;
 type DistanceBand = (typeof DISTANCE_BANDS)[number];

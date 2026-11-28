@@ -10,7 +10,7 @@ import type {
   Farmer,
   HarvestBooking,
   PayoutRow,
-} from './types';
+} from '@/lib/types';
 
 type NeonSql = ReturnType<typeof neon>;
 

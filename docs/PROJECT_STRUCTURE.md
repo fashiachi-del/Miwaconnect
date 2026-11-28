@@ -62,10 +62,8 @@ miwaconnect/
 │  ├─ page.tsx                   # "/" public landing page, live gate prices
 │  ├─ portal/
 │  │  └─ page.tsx                # "/portal" farmer page, loads AppData
-│  ├─ FarmerPortal.tsx           # client UI: login, prices, bookings, payouts
-│  ├─ actions.ts                 # all server actions + SQL
-│  ├─ types.ts                   # shared row/response types
-│  ├─ favicon.ico
+│  ├─ icon.png                   # circular favicon (App Router convention)
+│  ├─ apple-icon.png             # 180px touch icon
 │  ├─ admin/
 │  │  └─ page.tsx                # "/admin" PIN gate + clerk dashboard
 │  └─ api/
@@ -77,7 +75,13 @@ miwaconnect/
 │  └─ schema.sql                 # tables, sequences, generated columns, seed
 ├─ scripts/
 │  └─ setup-db.mjs               # applies schema.sql to Neon
+├─ components/
+│  ├─ FarmerPortal.tsx           # client UI: login, prices, bookings, payouts
+│  ├─ PhotoCarousel.tsx          # landing photo band, CSS-only marquee
+│  └─ ThemeToggle.tsx            # light/dark switch, fades the palette
 ├─ lib/
+│  ├─ actions.ts                 # all server actions + SQL
+│  ├─ types.ts                   # shared row/response types
 │  └─ sugar-prices/
 │     ├─ parse.mjs               # HTML → { observedAt, mills }
 │     ├─ upstream.mjs            # guarded fetch of miwabora.go.ke
@@ -89,7 +93,9 @@ miwaconnect/
 │  ├─ PROJECT_STRUCTURE.md       # this file
 │  ├─ SugarPricesAPI.md          # public API contract
 │  └─ CPANEL_DEPLOYMENT.md       # cPanel/Passenger deployment runbook
-├─ public/                       # unused create-next-app SVGs
+├─ public/
+│  ├─ logo.webp                  # circular raster brand mark
+│  └─ images/                    # carousel photography (AVIF)
 ├─ next.config.ts                # cacheComponents, partialPrefetching, Tailwind
 ├─ server.js                     # cPanel Passenger entry point (CommonJS)
 ├─ build.js                      # production build runner for cPanel's UI (no terminal)
@@ -139,11 +145,11 @@ flowchart TD
     layout --> page["app/page.tsx"]
     layout --> portalp["app/portal/page.tsx"]
     layout --> admin["app/admin/page.tsx"]
-    portalp --> portal["app/FarmerPortal.tsx"]
-    portalp --> actions["app/actions.ts"]
+    portalp --> portal["components/FarmerPortal.tsx"]
+    portalp --> actions["lib/actions.ts"]
     page --> actions
     portal --> actions
-    portal --> types["app/types.ts"]
+    portal --> types["lib/types.ts"]
     admin --> actions
     actions --> types
     actions --> neon[("Neon driver")]
@@ -171,16 +177,16 @@ into the price API or vice versa — that separation is deliberate.
 | `app/layout.tsx` | Root layout: loads Geist fonts as CSS variables, sets `<title>`/description, renders `children` inside `<body>`. `LayoutProps<"/">` is a Next 16 generated type. | Imports `globals.css`; wraps every page including `/admin` and API routes (API responses bypass the layout at runtime). |
 | `app/globals.css` | `@import "tailwindcss"`, defines `--background`/`--foreground`, maps font variables into Tailwind's `@theme inline`, plus a dark `prefers-color-scheme` block. | Imported only by `layout.tsx`; all utility classes in TSX depend on it. |
 | `app/page.tsx` | Server component for `/`: the public landing page. Static hero, how-it-works, payout explainer, FAQ and CTA, plus a Suspense-wrapped live price grid fed by `getAppData()`. If the DB is unreachable the grid degrades to a link instead of failing the page. | Imports `getAppData` from `actions.ts`, `Factory` from `types.ts`, `Link`; links to `/portal` and `/admin`. |
-| `app/portal/page.tsx` | Server component for `/portal`. Awaits `searchParams.phone`, calls `getAppData(phone)`, renders `<FarmerPortal initialData>`. Wrapped in `<Suspense>` because `searchParams` is async under Cache Components. Owns the portal metadata title. | Imports `getAppData` from `../actions`, `FarmerPortal`; the only entry point to the logged-in farmer UI. |
-| `app/FarmerPortal.tsx` | `'use client'` UI. Three tabs — prices, bookings, payouts — distance-band selector, transport estimate, booking modal, login/auto-register form. Calls server actions and `router.push`/`router.refresh`. Brand links back to `/`. | Imports `registerOrLoginFarmer`, `createBooking` from `actions.ts`; types from `types.ts`; `Link` to `/` and `/admin`. Redirects to `/portal?phone=...` after login. Does not talk to Neon directly. |
-| `app/admin/page.tsx` | Server component for `/admin`. Compares `?pin=` with `ADMIN_PIN` (fallback `2026`), renders a PIN form or the dashboard. Dashboard has per-factory price/queue forms and the weighbridge form. | Imports `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout` from `../actions`; links back to `/`. Not wrapped in its own client component — forms post straight to server actions. |
+| `app/portal/page.tsx` | Server component for `/portal`. Awaits `searchParams.phone`, calls `getAppData(phone)`, renders `<FarmerPortal initialData>`. Wrapped in `<Suspense>` because `searchParams` is async under Cache Components. Owns the portal metadata title. | Imports `getAppData` from `@/lib/actions`, `FarmerPortal`; the only entry point to the logged-in farmer UI. |
+| `components/FarmerPortal.tsx` | `'use client'` UI. Three tabs — prices, bookings, payouts — distance-band selector, transport estimate, booking modal, login/auto-register form. Calls server actions and `router.push`/`router.refresh`. Brand links back to `/`. | Imports `registerOrLoginFarmer`, `createBooking` from `actions.ts`; types from `types.ts`; `Link` to `/` and `/admin`. Redirects to `/portal?phone=...` after login. Does not talk to Neon directly. |
+| `app/admin/page.tsx` | Server component for `/admin`. Compares `?pin=` with `ADMIN_PIN` (fallback `2026`), renders a PIN form or the dashboard. Dashboard has per-factory price/queue forms and the weighbridge form. | Imports `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout` from `@/lib/actions`; links back to `/`. Not wrapped in its own client component — forms post straight to server actions. |
 
 #### Server layer
 
 | File | Role | Connects to |
 | --- | --- | --- |
-| `app/actions.ts` | `'use server'`. The only module that runs SQL. Lazy `db()` avoids requiring `DATABASE_URL` at import/build time. Exports: `getAppData`, `registerOrLoginFarmer`, `createBooking`, `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout`. Every mutation calls `revalidatePath('/')` and/or `/admin`. | Imports `neon` and `revalidatePath`; types from `types.ts`; queries tables created by `db/schema.sql`. Called by `page.tsx`, `FarmerPortal.tsx`, `admin/page.tsx`. |
-| `app/types.ts` | Shared structural types for DB rows: `Factory`, `Farmer`, `HarvestBooking`, `AdminBooking`, `PayoutRow`, `AppData`, `AdminData`. Numeric columns are typed `string \| number` because Postgres `NUMERIC` arrives as a string over the Neon HTTP driver; UI code converts with `Number()`. | Imported by `actions.ts`, `FarmerPortal.tsx`. No runtime code. |
+| `lib/actions.ts` | `'use server'`. The only module that runs SQL. Lazy `db()` avoids requiring `DATABASE_URL` at import/build time. Exports: `getAppData`, `registerOrLoginFarmer`, `createBooking`, `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout`. Every mutation calls `revalidatePath('/')` and/or `/admin`. | Imports `neon` and `revalidatePath`; types from `types.ts`; queries tables created by `db/schema.sql`. Called by `page.tsx`, `FarmerPortal.tsx`, `admin/page.tsx`. |
+| `lib/types.ts` | Shared structural types for DB rows: `Factory`, `Farmer`, `HarvestBooking`, `AdminBooking`, `PayoutRow`, `AppData`, `AdminData`. Numeric columns are typed `string \| number` because Postgres `NUMERIC` arrives as a string over the Neon HTTP driver; UI code converts with `Number()`. | Imported by `actions.ts`, `FarmerPortal.tsx`. No runtime code. |
 
 #### Database
 
@@ -217,7 +223,9 @@ into the price API or vice versa — that separation is deliberate.
 | `docs/SugarPricesAPI.md` | Consumer-facing contract: endpoints, env vars, JSON schema, status codes, caching, tradeoffs. |
 | `docs/PROJECT_STRUCTURE.md` | This architecture map. |
 | `docs/CPANEL_DEPLOYMENT.md` | Step-by-step cPanel hosting runbook, requirements, environment variables and 503 troubleshooting. |
-| `public/*.svg` + `app/favicon.ico` | Starter assets. The SVGs are unreferenced; `favicon.ico` is served automatically by the App Router. |
+| `public/logo.webp` | Circular raster brand mark (1024²) used by the header and footer. |
+| `public/images/*.avif` | Ten carousel photographs, AVIF q60. |
+| `app/icon.png`, `app/apple-icon.png` | Circular favicons, served automatically by the App Router. |
 | `next-env.d.ts` | Generated by Next; gitignored. Do not edit. |
 | `tsconfig.tsbuildinfo` | Incremental TS cache; gitignored. |
 | `package-lock.json` | npm lockfile. |
@@ -234,7 +242,7 @@ into the price API or vice versa — that separation is deliberate.
 sequenceDiagram
     participant B as Browser
     participant P as app/portal/page.tsx
-    participant A as app/actions.ts
+    participant A as lib/actions.ts
     participant D as Neon
     B->>P: GET /portal or /portal?phone=2547...
     P->>A: getAppData(phone)
@@ -265,7 +273,7 @@ Notes:
 sequenceDiagram
     participant C as Clerk browser
     participant P as app/admin/page.tsx
-    participant A as app/actions.ts
+    participant A as lib/actions.ts
     participant D as Neon
     C->>P: GET /admin?pin=...
     P->>P: compare pin with ADMIN_PIN
@@ -347,7 +355,7 @@ net_payout_kes  = ROUND(gross_kes - transport - harvesting - input_loan - cess, 
 ```
 
 Because these are `GENERATED ALWAYS … STORED`, the farmer's statement cannot
-drift from the clerk's inputs. `app/actions.ts` never recomputes them; it reads
+drift from the clerk's inputs. `lib/actions.ts` never recomputes them; it reads
 the stored values back.
 
 ---
@@ -475,12 +483,12 @@ npm run dev
 | Goal | Touch |
 | --- | --- |
 | Change the marketing landing page | `app/page.tsx` (keep the live grid honest; it reads the same `factories` table) |
-| Change farmer page layout or tabs | `app/FarmerPortal.tsx` |
+| Change farmer page layout or tabs | `components/FarmerPortal.tsx` |
 | Add a field to the farmer form | `FarmerPortal.tsx` form + `registerOrLoginFarmer` + `db/schema.sql` + `types.ts` |
-| Change booking rules | `createBooking` in `app/actions.ts` (and possibly a DB constraint) |
+| Change booking rules | `createBooking` in `lib/actions.ts` (and possibly a DB constraint) |
 | Add a factory column | `db/schema.sql`, `Factory` in `types.ts`, relevant query in `actions.ts`, UI |
 | Change payout math | `db/schema.sql` generated columns only — never recompute in JS |
-| Change admin dashboard | `app/admin/page.tsx`, actions in `app/actions.ts` |
+| Change admin dashboard | `app/admin/page.tsx`, actions in `lib/actions.ts` |
 | Change JSON shape or headers | `buildPayload` in `lib/sugar-prices/cache.mjs`, `route.ts`, `docs/SugarPricesAPI.md` |
 | Change polling cadence | env vars, or `config()` in `cache.mjs` |
 | Adapt to a new ticker layout | `parse.mjs` + a fixture case in `parse.test.mjs` |
