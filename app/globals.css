@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #111111;
+
+  --surface: #ffffff;
+  --ink: #171717;
+  --ink-muted: #525252;
+  --ink-soft: #737373;
+  --ink-faint: #a3a3a3;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --subtle: #f5f5f5;
+  --subtle-ink: #404040;
+  --inverse: #171717;
+  --inverse-hover: #404040;
+  --inverse-ink: #ffffff;
+  --inverse-muted: #a3a3a3;
+}
+
+.dark {
+  --background: #04100a;
+  --foreground: #edf5ee;
+
+  --surface: #07170f;
+  --ink: #edf5ee;
+  --ink-muted: #b6c9bd;
+  --ink-soft: #8fa79a;
+  --ink-faint: #6b8779;
+  --line: #1c3327;
+  --line-strong: #2b4a39;
+  --subtle: #0e2418;
+  --subtle-ink: #cfe2d6;
+  --inverse: #d7efdf;
+  --inverse-hover: #bfe2ca;
+  --inverse-ink: #04100a;
+  --inverse-muted: #3f6352;
+}
+
+/* Applied for one moment by the theme toggle so the palette fades instead of
+   snapping. Removed afterwards so normal interactions stay snappy. */
+html.theme-transition,
+html.theme-transition body,
+html.theme-transition body *,
+html.theme-transition body *::before,
+html.theme-transition body *::after {
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease,
+    fill 260ms ease,
+    stroke 260ms ease !important;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-subtle: var(--subtle);
+  --color-subtle-ink: var(--subtle-ink);
+  --color-inverse: var(--inverse);
+  --color-inverse-hover: var(--inverse-hover);
+  --color-inverse-ink: var(--inverse-ink);
+  --color-inverse-muted: var(--inverse-muted);
+
+  --font-sans: var(--font-bodoni);
+  --font-serif: var(--font-bodoni);
+  --font-mono: var(--font-bodoni);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-bodoni), Georgia, "Times New Roman", serif;
 }
