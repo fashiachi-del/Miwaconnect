@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { getAdminData, updateFactoryPrice, logWeighbridgeAndPayout } from '@/lib/actions';
+import { getAdminData, updateFactoryPrice } from '@/lib/actions';
+import WeighbridgeForm from '@/components/WeighbridgeForm';
 
 // Shared shells so the clerk dashboard matches the farmer-facing pages.
 const CARD_CLASS = 'rounded-2xl border border-line bg-surface p-5';
@@ -116,99 +117,21 @@ async function AdminDashboard({
         {/* Section 2: enter weighbridge ticket and deductions */}
         <section className={`${CARD_CLASS} space-y-4`}>
           <h2 className="text-lg font-medium tracking-tight">2. Log weighbridge ticket &amp; factory deductions</h2>
-          <form action={logWeighbridgeAndPayout} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <select name="booking_id" required className={`${FIELD_CLASS} sm:col-span-3`}>
-              <option value="">Select farmer booking…</option>
-              {bookings.map((b) => (
-                <option key={b.booking_id} value={b.booking_id}>
-                  {b.booking_id} — {b.full_name} ({b.farmer_id}) → {b.factory_name} ({b.est_tonnage}T)
-                </option>
-              ))}
-            </select>
-            <input name="farmer_id" required placeholder="Farmer ID (e.g. F-0001)" className={FIELD_CLASS} />
-            <input name="factory_id" required placeholder="Factory ID (e.g. FAC01)" className={FIELD_CLASS} />
-            <input name="ticket_no" required placeholder="Weighbridge ticket no." className={FIELD_CLASS} />
-            <input
-              name="factory_truck_plate"
-              placeholder="Factory lorry plate (e.g. KDG 123A)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="gross_tonnes"
-              type="number"
-              step="0.001"
-              inputMode="decimal"
-              required
-              placeholder="Gross weight (tonnes)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="tare_tonnes"
-              type="number"
-              step="0.001"
-              inputMode="decimal"
-              required
-              placeholder="Tare weight (tonnes)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="trash_percent"
-              type="number"
-              step="0.1"
-              inputMode="decimal"
-              defaultValue="5"
-              placeholder="Trash % (e.g. 5)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="price_per_tonne_kes"
-              type="number"
-              inputMode="decimal"
-              required
-              placeholder="Factory price/tonne (KES)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="transport_kes"
-              type="number"
-              inputMode="decimal"
-              required
-              placeholder="Transport deducted (KES)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="harvesting_kes"
-              type="number"
-              inputMode="decimal"
-              defaultValue="0"
-              placeholder="Harvesting deducted (KES)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="input_loan_kes"
-              type="number"
-              inputMode="decimal"
-              defaultValue="0"
-              placeholder="Input loan deducted (KES)"
-              className={FIELD_CLASS}
-            />
-            <input
-              name="cess_levy_kes"
-              type="number"
-              inputMode="decimal"
-              defaultValue="0"
-              placeholder="Cess / levy (KES)"
-              className={FIELD_CLASS}
-            />
-            <button type="submit" className={`${PRIMARY_BUTTON} sm:col-span-3`}>
-              Record weighbridge ticket &amp; publish farmer statement
-            </button>
-          </form>
+          <p className="text-sm text-ink-muted">
+            Pick the booking first — the farmer and mill fill themselves in.
+          </p>
+          <WeighbridgeForm bookings={bookings} />
         </section>
 
         {/* Section 3: farmer payout bank accounts */}
         <section className={`${CARD_CLASS} space-y-4`}>
           <h2 className="text-lg font-medium tracking-tight">3. Farmer payout bank accounts</h2>
+          {farmers.length > 0 && (
+            <p className="text-sm text-ink-muted">
+              {farmers.length} {farmers.length === 1 ? 'farmer' : 'farmers'} registered ·{' '}
+              {farmers.filter((f) => f.bank_account_number).length} with bank details on file
+            </p>
+          )}
           {farmers.length === 0 ? (
             <p className="text-sm text-ink-muted">No farmers registered yet.</p>
           ) : (
