@@ -23,7 +23,17 @@ const TAB_LABELS: Record<Tab, string> = {
   account: 'Bank',
 };
 
-const FIELD_CLASS = 'w-full border p-2.5 rounded-lg mt-1';
+// Inputs share one shell so the forms read as part of the landing page.
+const FIELD_CLASS =
+  'mt-1 w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none';
+
+const CARD_CLASS = 'rounded-2xl border border-line bg-surface';
+
+const PRIMARY_BUTTON =
+  'inline-flex items-center justify-center gap-2 rounded-md bg-inverse px-4 py-2.5 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover';
+
+const SECONDARY_BUTTON =
+  'inline-flex items-center justify-center gap-2 rounded-md border border-line-strong px-4 py-2.5 text-sm font-medium text-ink transition hover:border-ink';
 
 export default function FarmerPortal({ initialData }: { initialData: AppData }) {
   const router = useRouter();
@@ -53,76 +63,98 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900 pb-20">
-      {/* Header */}
-      <header className="bg-emerald-800 text-white p-4 shadow">
-        <div className="max-w-3xl mx-auto flex justify-between items-center">
-          <Link href="/" className="group">
-            <h1 className="text-xl font-bold group-hover:text-amber-200">MiwaConnect Kenya</h1>
-            <p className="text-xs text-emerald-200">
-              Compare Cane Prices, Book Factory Trucks &amp; Track Deductions
-            </p>
+    <div className="min-h-screen bg-background pb-20 text-ink">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/" className="group leading-tight">
+            <span className="block text-sm font-medium tracking-tight group-hover:text-ink-muted">
+              MiwaConnect Kenya
+            </span>
+            <span className="block text-[11px] text-ink-soft">
+              Prices, trucks and weighbridge payouts
+            </span>
           </Link>
+
           {farmer ? (
             <div className="text-right text-xs">
-              <span className="bg-emerald-950 px-2 py-1 rounded font-mono">{farmer.farmer_id}</span>
+              <span className="rounded-md bg-subtle px-2 py-1 font-mono text-[11px] text-subtle-ink">
+                {farmer.farmer_id}
+              </span>
               <div className="mt-1 font-medium">{farmer.full_name}</div>
             </div>
           ) : (
-            <Link href="/admin" className="text-xs text-emerald-200 underline">
+            <Link href="/admin" className="text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline">
               Clerk / Admin
             </Link>
           )}
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto p-4 space-y-6">
-        {/* Farmer Quick Login / Auto-Register */}
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+        {/* Farmer quick login / auto-register */}
         {!farmer ? (
-          <section className="bg-white p-5 rounded-xl shadow-sm border border-stone-200">
-            <h2 className="font-bold text-lg mb-1">Farmer Account (Auto-Assigns Your Farmer ID)</h2>
-            <p className="text-sm text-stone-600 mb-4">
-              Enter your M-Pesa phone number to log in, or fill in your farm details to create a free account.
+          <section className={`${CARD_CLASS} p-5`}>
+            <h2 className="text-lg font-medium tracking-tight">
+              Farmer account (auto-assigns your farmer ID)
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Enter your M-Pesa phone number to log in, or fill in your farm details to create a free
+              account.
             </p>
-            <form action={handleAuth} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input name="phone_number" required placeholder="M-Pesa Phone (+2547...)" className="border p-2.5 rounded-lg" />
-              <input name="full_name" placeholder="Full Name (Required if new)" className="border p-2.5 rounded-lg" />
-              <input name="county_ward" placeholder="County / Ward (e.g., Bungoma - Kanduyi)" className="border p-2.5 rounded-lg" />
-              <input name="plot_size_acres" type="number" step="0.1" placeholder="Farm Size (Acres)" className="border p-2.5 rounded-lg" />
-              <select name="contract_status" className="border p-2.5 rounded-lg sm:col-span-2">
-                <option value="Private / Independent">Private / Independent Cane</option>
-                <option value="Contracted">Contracted Outgrower</option>
+            <form action={handleAuth} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                name="phone_number"
+                required
+                placeholder="M-Pesa phone (+2547…)"
+                className={FIELD_CLASS}
+              />
+              <input name="full_name" placeholder="Full name (required if new)" className={FIELD_CLASS} />
+              <input
+                name="county_ward"
+                placeholder="County / ward (e.g. Bungoma – Kanduyi)"
+                className={FIELD_CLASS}
+              />
+              <input
+                name="plot_size_acres"
+                type="number"
+                step="0.1"
+                placeholder="Farm size (acres)"
+                className={FIELD_CLASS}
+              />
+              <select name="contract_status" className={`${FIELD_CLASS} sm:col-span-2`}>
+                <option value="Private / Independent">Private / independent cane</option>
+                <option value="Contracted">Contracted outgrower</option>
               </select>
 
               {/* Optional at signup; editable later under the Bank tab. */}
-              <fieldset className="sm:col-span-2 border-t border-stone-200 pt-3 space-y-2">
-                <legend className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-                  Bank Details for Payouts (optional)
+              <fieldset className="space-y-2 border-t border-line pt-3 sm:col-span-2">
+                <legend className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-soft">
+                  Bank details for payouts (optional)
                 </legend>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input name="bank_name" placeholder="Bank Name (e.g. Equity)" className="border p-2.5 rounded-lg" />
-                  <input name="bank_branch" placeholder="Branch (e.g. Bungoma)" className="border p-2.5 rounded-lg" />
-                  <input name="bank_account_name" placeholder="Account Name" className="border p-2.5 rounded-lg" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input name="bank_name" placeholder="Bank name (e.g. Equity)" className={FIELD_CLASS} />
+                  <input name="bank_branch" placeholder="Branch (e.g. Bungoma)" className={FIELD_CLASS} />
+                  <input name="bank_account_name" placeholder="Account name" className={FIELD_CLASS} />
                   <input
                     name="bank_account_number"
                     inputMode="numeric"
-                    placeholder="Account Number"
-                    className="border p-2.5 rounded-lg"
+                    placeholder="Account number"
+                    className={FIELD_CLASS}
                   />
                 </div>
               </fieldset>
               {authError && (
-                <p className="sm:col-span-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
+                <p className="rounded-md border border-red-300 bg-red-50 p-2.5 text-sm text-red-800 sm:col-span-2 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
                   {authError}
                 </p>
               )}
-              <button type="submit" className="sm:col-span-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg">
-                Continue &amp; Get Farmer ID
+              <button type="submit" className={`${PRIMARY_BUTTON} sm:col-span-2`}>
+                Continue &amp; get farmer ID
               </button>
             </form>
           </section>
         ) : (
-          <div className="flex gap-2 bg-white p-1.5 rounded-xl border border-stone-200">
+          <div className={`${CARD_CLASS} flex gap-1.5 p-1.5`}>
             {TABS.map((tab) => {
               const count =
                 tab === 'bookings' ? bookings.length : tab === 'payouts' ? payouts.length : null;
@@ -130,8 +162,10 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`flex-1 py-2 px-1 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap ${
-                    activeTab === tab ? 'bg-emerald-700 text-white' : 'text-stone-600'
+                  className={`flex-1 whitespace-nowrap rounded-lg px-1 py-2 text-xs font-medium transition sm:text-sm ${
+                    activeTab === tab
+                      ? 'bg-inverse text-inverse-ink'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   {TAB_LABELS[tab]}
@@ -142,18 +176,20 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
           </div>
         )}
 
-        {/* TAB 1: FACTORY PRICE & TRANSPORT DEDUCTION COMPARISON */}
+        {/* Tab 1: factory price and transport comparison */}
         {activeTab === 'prices' && (
           <section className="space-y-4">
-            <div className="bg-white p-4 rounded-xl border border-stone-200 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Distance from Farm to Factory:</span>
+            <div className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-2 p-4`}>
+              <span className="text-sm font-medium">Distance from farm to factory</span>
               <div className="flex gap-1.5">
                 {DISTANCE_BANDS.map((band) => (
                   <button
                     key={band}
                     onClick={() => setDistanceBand(band)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                      distanceBand === band ? 'bg-amber-600 text-white' : 'bg-stone-100 text-stone-700'
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                      distanceBand === band
+                        ? 'bg-inverse text-inverse-ink'
+                        : 'bg-subtle text-subtle-ink hover:text-ink'
                     }`}
                   >
                     {band}
@@ -170,27 +206,34 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 return (
                   <div
                     key={f.factory_id}
-                    className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex flex-col sm:flex-row justify-between gap-4"
+                    className={`${CARD_CLASS} flex flex-col justify-between gap-4 p-5 transition hover:border-line-strong sm:flex-row`}
                   >
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-lg">{f.factory_name}</h3>
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-medium leading-tight">{f.factory_name}</h3>
+                        <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-medium text-subtle-ink">
                           {f.payment_speed_rating}
                         </span>
                       </div>
-                      <p className="text-xs text-stone-500">
-                        {f.location} • Queue: <strong>{f.queue_status}</strong>
+                      <p className="mt-0.5 text-xs text-ink-soft">
+                        {f.location} • Queue: <strong className="font-medium text-ink-muted">{f.queue_status}</strong>
                       </p>
-                      <div className="mt-2 text-sm space-y-0.5">
-                        <div>
-                          Gate Price: <strong>KES {gross.toLocaleString()}/t</strong>
+                      <div className="mt-3 space-y-1 text-sm">
+                        <div className="flex justify-between gap-6 sm:justify-start sm:gap-2">
+                          <span className="text-ink-muted">Gate price</span>
+                          <strong className="font-medium tabular-nums">
+                            KES {gross.toLocaleString('en-KE')}/t
+                          </strong>
                         </div>
-                        <div className="text-red-700">
-                          Est. Factory Transport ({distanceBand}): -KES {transport.toLocaleString()}/t
+                        <div className="flex justify-between gap-6 text-ink-muted sm:justify-start sm:gap-2">
+                          <span>Factory transport ({distanceBand})</span>
+                          <span className="tabular-nums">− KES {transport.toLocaleString('en-KE')}/t</span>
                         </div>
-                        <div className="text-emerald-800 font-bold text-base">
-                          Est. Net Before Cutters: KES {netPerTonne.toLocaleString()}/tonne
+                        <div className="flex justify-between gap-6 border-t border-dashed border-line pt-1.5 font-medium text-ink sm:justify-start sm:gap-2">
+                          <span>Est. net before cutters</span>
+                          <span className="tabular-nums">
+                            KES {netPerTonne.toLocaleString('en-KE')}/tonne
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -203,9 +246,9 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                           }
                           setSelectedFactory(f);
                         }}
-                        className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 rounded-lg text-sm font-semibold"
+                        className={`${PRIMARY_BUTTON} w-full sm:w-auto`}
                       >
-                        Request Factory Truck
+                        Request factory truck
                       </button>
                     </div>
                   </div>
@@ -215,11 +258,11 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
           </section>
         )}
 
-        {/* BOOKING MODAL */}
+        {/* Booking modal */}
         {selectedFactory && farmer && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4">
-              <h3 className="font-bold text-lg">Book Harvest — {selectedFactory.factory_name}</h3>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className={`${CARD_CLASS} w-full max-w-md space-y-4 p-5`}>
+              <h3 className="text-lg font-medium">Book harvest — {selectedFactory.factory_name}</h3>
               <form
                 action={async (fd) => {
                   await createBooking(fd);
@@ -232,23 +275,35 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 <input type="hidden" name="farmer_id" value={farmer.farmer_id} />
                 <input type="hidden" name="factory_id" value={selectedFactory.factory_id} />
                 <input type="hidden" name="distance_band" value={distanceBand} />
-                <div>
-                  <label className="text-xs font-semibold">Estimated Tonnage (Tonnes)</label>
-                  <input name="est_tonnage" type="number" step="0.5" required placeholder="e.g., 25" className="w-full border p-2.5 rounded-lg mt-1" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold">Preferred Harvest Date</label>
-                  <input name="harvest_date" type="date" required className="w-full border p-2.5 rounded-lg mt-1" />
-                </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="need_cutters" /> Need local cane-cutting crew arranged
+                <label className="block text-xs font-medium text-ink-muted">
+                  Estimated tonnage (tonnes)
+                  <input
+                    name="est_tonnage"
+                    type="number"
+                    step="0.5"
+                    inputMode="decimal"
+                    required
+                    placeholder="e.g. 25"
+                    className={FIELD_CLASS}
+                  />
+                </label>
+                <label className="block text-xs font-medium text-ink-muted">
+                  Preferred harvest date
+                  <input name="harvest_date" type="date" required className={FIELD_CLASS} />
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink-muted">
+                  <input type="checkbox" name="need_cutters" /> Need a local cane-cutting crew arranged
                 </label>
                 <div className="flex gap-2 pt-2">
-                  <button type="button" onClick={() => setSelectedFactory(null)} className="flex-1 border py-2 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFactory(null)}
+                    className={`${SECONDARY_BUTTON} flex-1`}
+                  >
                     Cancel
                   </button>
-                  <button type="submit" className="flex-1 bg-emerald-700 text-white font-semibold py-2 rounded-lg">
-                    Confirm Booking
+                  <button type="submit" className={`${PRIMARY_BUTTON} flex-1`}>
+                    Confirm booking
                   </button>
                 </div>
               </form>
@@ -256,27 +311,28 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
           </div>
         )}
 
-        {/* TAB 2: BOOKINGS TRACKER */}
+        {/* Tab 2: bookings tracker */}
         {activeTab === 'bookings' && farmer && (
           <section className="space-y-3">
-            {bookings.length === 0 && <p className="text-sm text-stone-500">No harvest bookings yet.</p>}
+            {bookings.length === 0 && <p className="text-sm text-ink-muted">No harvest bookings yet.</p>}
             {bookings.map((b) => (
               <div
                 key={b.booking_id}
-                className="bg-white p-4 rounded-xl border border-stone-200 flex justify-between items-center gap-3"
+                className={`${CARD_CLASS} flex items-center justify-between gap-3 p-5`}
               >
                 <div>
-                  <div className="font-mono text-xs text-stone-500">
+                  <div className="font-mono text-xs text-ink-soft">
                     {b.booking_id} • {new Date(b.harvest_date).toLocaleDateString()}
                   </div>
-                  <div className="font-semibold">
-                    {b.factory_name} ({b.est_tonnage} Tonnes)
+                  <div className="font-medium">
+                    {b.factory_name} ({b.est_tonnage} tonnes)
                   </div>
-                  <div className="text-xs text-stone-500">
-                    Distance: {b.distance_band} {b.factory_truck_plate ? `• Truck: ${b.factory_truck_plate}` : ''}
+                  <div className="text-xs text-ink-soft">
+                    Distance: {b.distance_band}{' '}
+                    {b.factory_truck_plate ? `• Truck: ${b.factory_truck_plate}` : ''}
                   </div>
                 </div>
-                <span className="text-xs font-semibold bg-amber-100 text-amber-900 px-2 py-1 rounded-full whitespace-nowrap">
+                <span className="whitespace-nowrap rounded-md bg-subtle px-2 py-1 text-xs font-medium text-subtle-ink">
                   {b.status}
                 </span>
               </div>
@@ -284,81 +340,83 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
           </section>
         )}
 
-        {/* TAB 3: WEIGHBRIDGE & TRANSPARENT DEDUCTIONS */}
+        {/* Tab 3: weighbridge and transparent deductions */}
         {activeTab === 'payouts' && farmer && (
           <section className="space-y-3">
-            {payouts.length === 0 && <p className="text-sm text-stone-500">No weighbridge tickets recorded yet.</p>}
+            {payouts.length === 0 && (
+              <p className="text-sm text-ink-muted">No weighbridge tickets recorded yet.</p>
+            )}
             {payouts.map((p) => (
-              <div key={p.ticket_no} className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
-                <div className="flex justify-between items-start">
+              <div key={p.ticket_no} className={`${CARD_CLASS} p-5`}>
+                <div className="flex items-start justify-between">
                   <div>
-                    <div className="font-mono text-xs text-stone-500">Ticket #{p.ticket_no}</div>
-                    <div className="font-semibold">{p.factory_name}</div>
+                    <div className="font-mono text-xs text-ink-soft">Ticket #{p.ticket_no}</div>
+                    <div className="font-medium">{p.factory_name}</div>
                   </div>
-                  <div className="text-xs text-stone-500">
+                  <div className="text-xs text-ink-soft">
                     {new Date(p.delivery_date).toLocaleDateString()}
                   </div>
                 </div>
 
-                <div className="mt-3 bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex justify-between items-center">
-                  <span className="text-xs font-semibold uppercase text-emerald-900">Net Cash Payable</span>
-                  <span className="font-bold text-lg text-emerald-900">
-                    KES {Number(p.net_payout_kes).toLocaleString()}
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-subtle p-3">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-subtle-ink">
+                    Net cash payable
+                  </span>
+                  <span className="text-lg font-medium tabular-nums text-ink">
+                    KES {Number(p.net_payout_kes).toLocaleString('en-KE')}
                   </span>
                 </div>
 
-                <div className="mt-3 text-sm space-y-1">
+                <div className="mt-3 space-y-1 text-sm">
                   <div className="flex justify-between">
-                    <span>
-                      Payable Weight
-                      {Number(p.trash_percent) > 0 ? ` (${Number(p.trash_percent)}% trash deducted)` : ''}
+                    <span className="text-ink-muted">
+                      Payable weight
+                      {Number(p.trash_percent) > 0
+                        ? ` (${Number(p.trash_percent)}% trash deducted)`
+                        : ''}
                     </span>
-                    <strong>{Number(p.payable_tonnage).toFixed(3)} T</strong>
+                    <strong className="font-medium tabular-nums">
+                      {Number(p.payable_tonnage).toFixed(3)} T
+                    </strong>
                   </div>
                   <div className="flex justify-between">
-                    <span>Gross Value</span>
-                    <strong>KES {Number(p.gross_kes).toLocaleString()}</strong>
+                    <span className="text-ink-muted">Gross value</span>
+                    <strong className="font-medium tabular-nums">
+                      KES {Number(p.gross_kes).toLocaleString('en-KE')}
+                    </strong>
                   </div>
-                  <div className="flex justify-between text-red-700">
-                    <span>Factory Transport</span>
-                    <span>-KES {Number(p.transport_kes).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-red-700">
-                    <span>Harvesting / Cutters</span>
-                    <span>-KES {Number(p.harvesting_kes).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-red-700">
-                    <span>Input Advance</span>
-                    <span>-KES {Number(p.input_loan_kes).toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-red-700">
-                    <span>Cess / Levy</span>
-                    <span>-KES {Number(p.cess_levy_kes).toLocaleString()}</span>
-                  </div>
+                  {[
+                    ['Factory transport', p.transport_kes],
+                    ['Harvesting / cutters', p.harvesting_kes],
+                    ['Input advance', p.input_loan_kes],
+                    ['Cess / levy', p.cess_levy_kes],
+                  ].map(([label, value]) => (
+                    <div key={String(label)} className="flex justify-between text-ink-muted">
+                      <span>{label}</span>
+                      <span className="tabular-nums">− KES {Number(value).toLocaleString('en-KE')}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
           </section>
         )}
 
-        {/* TAB 4: BANK DETAILS FOR FACTORY PAYOUTS */}
+        {/* Tab 4: bank details for factory payouts */}
         {activeTab === 'account' && farmer && (
           <section className="space-y-3">
-            <form
-              action={updateFarmerBankDetails}
-              className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm space-y-4"
-            >
+            <form action={updateFarmerBankDetails} className={`${CARD_CLASS} space-y-4 p-5`}>
               <div>
-                <h2 className="font-bold text-lg">Bank Details for Payouts</h2>
-                <p className="text-sm text-stone-600">
+                <h2 className="text-lg font-medium tracking-tight">Bank details for payouts</h2>
+                <p className="mt-1 text-sm text-ink-muted">
                   Most factories pay outgrowers by bank transfer. Keep this account current so your
                   cane payment is not delayed.
                 </p>
               </div>
               <input type="hidden" name="farmer_id" value={farmer.farmer_id} />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block text-xs font-semibold">
-                  Bank Name
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-medium text-ink-muted">
+                  Bank name
                   <input
                     name="bank_name"
                     required
@@ -367,7 +425,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                     className={FIELD_CLASS}
                   />
                 </label>
-                <label className="block text-xs font-semibold">
+                <label className="block text-xs font-medium text-ink-muted">
                   Branch
                   <input
                     name="bank_branch"
@@ -376,8 +434,8 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                     className={FIELD_CLASS}
                   />
                 </label>
-                <label className="block text-xs font-semibold">
-                  Account Name
+                <label className="block text-xs font-medium text-ink-muted">
+                  Account name
                   <input
                     name="bank_account_name"
                     required
@@ -386,8 +444,8 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                     className={FIELD_CLASS}
                   />
                 </label>
-                <label className="block text-xs font-semibold">
-                  Account Number
+                <label className="block text-xs font-medium text-ink-muted">
+                  Account number
                   <input
                     name="bank_account_number"
                     required
@@ -398,17 +456,14 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                   />
                 </label>
               </div>
-              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-                <span className="text-xs text-stone-500">
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-xs text-ink-soft">
                   {hasBankAccount
                     ? `Saved: ${farmer.bank_name} • account ending ${bankLast4}`
                     : 'No bank account saved yet.'}
                 </span>
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2.5 rounded-lg"
-                >
-                  Save Bank Details
+                <button type="submit" className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
+                  Save bank details
                 </button>
               </div>
             </form>

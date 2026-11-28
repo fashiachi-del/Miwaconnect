@@ -27,8 +27,8 @@ export default function PortalPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-          <p className="text-sm text-stone-500">Loading MiwaConnect…</p>
+        <div className="flex min-h-screen items-center justify-center bg-background">
+          <p className="text-sm text-ink-muted">Loading MiwaConnect…</p>
         </div>
       }
     >
