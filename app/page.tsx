@@ -317,6 +317,20 @@ export default function Home() {
               A farmer-facing digital platform that registers independent (“private”), contracted sugarcane
               growers across Bungoma, Kakamega, Busia and Kisumu.
             </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:mt-10 sm:flex-row sm:gap-4">
+              <Link
+                href="/portal#farmer-signin"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-inverse px-10 py-4 text-base font-semibold tracking-tight text-inverse-ink transition hover:bg-inverse-hover sm:w-auto sm:min-w-44"
+              >
+                Login
+              </Link>
+              <Link
+                href="/portal?mode=register#farmer-signin"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-line-strong bg-surface/80 px-10 py-4 text-base font-semibold tracking-tight text-ink backdrop-blur transition hover:border-ink sm:w-auto sm:min-w-44"
+              >
+                Register
+              </Link>
+            </div>
           </div>
         </section>
 

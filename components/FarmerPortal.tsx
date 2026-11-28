@@ -74,7 +74,13 @@ function statusTone(status: string) {
 const fmtDate = (value: string) =>
   new Date(value).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
 
-export default function FarmerPortal({ initialData }: { initialData: AppData }) {
+export default function FarmerPortal({
+  initialData,
+  initialMode = null,
+}: {
+  initialData: AppData;
+  initialMode?: 'register' | null;
+}) {
   const router = useRouter();
   const { factories, farmer, bookings, payouts } = initialData;
   const [distanceBand, setDistanceBand] = useState<DistanceBand>('0-15 km');
@@ -167,11 +173,12 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
         {!farmer ? (
           <section id="farmer-signin" className={`${CARD_CLASS} scroll-mt-20 p-5`}>
             <h2 className="text-lg font-medium tracking-tight">
-              Farmer account (auto-assigns your farmer ID)
+              {initialMode === 'register' ? 'Create your free farmer account' : 'Log in to your farmer account'}
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Enter your M-Pesa phone number to log in, or fill in your farm details to create a free
-              account.
+              {initialMode === 'register'
+                ? 'Your farmer ID is issued as soon as you submit. Only your M-Pesa number is required; the rest can wait until later.'
+                : 'No password — your M-Pesa phone number brings up your farmer ID, bookings and payouts.'}
             </p>
             {authNotice && (
               <p className={`${HINT_CLASS} mt-4`}>
@@ -183,10 +190,16 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               <input
                 name="phone_number"
                 required
+                autoFocus={initialMode !== 'register'}
                 placeholder="M-Pesa phone (+2547…)"
                 className={FIELD_CLASS}
               />
-              <input name="full_name" placeholder="Full name (required if new)" className={FIELD_CLASS} />
+              <input
+                name="full_name"
+                autoFocus={initialMode === 'register'}
+                placeholder="Full name (required if new)"
+                className={FIELD_CLASS}
+              />
               <input
                 name="county_ward"
                 placeholder="County / ward (e.g. Bungoma – Kanduyi)"

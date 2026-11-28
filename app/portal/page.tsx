@@ -12,17 +12,19 @@ export const metadata: Metadata = {
 async function Portal({
   searchParams,
 }: {
-  searchParams: Promise<{ phone?: string }>;
+  searchParams: Promise<{ phone?: string; mode?: string }>;
 }) {
-  const { phone } = await searchParams;
+  const { phone, mode } = await searchParams;
   const data = await getAppData(phone);
-  return <FarmerPortal initialData={data} />;
+  // "Register" from the landing page lands on the same form, so the mode only
+  // decides which part of it is introduced and focused.
+  return <FarmerPortal initialData={data} initialMode={mode === 'register' ? 'register' : null} />;
 }
 
 export default function PortalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ phone?: string }>;
+  searchParams: Promise<{ phone?: string; mode?: string }>;
 }) {
   return (
     <Suspense
