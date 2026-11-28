@@ -16,6 +16,19 @@ type DistanceBand = (typeof DISTANCE_BANDS)[number];
 const TABS = ['prices', 'bookings', 'payouts', 'account'] as const;
 type Tab = (typeof TABS)[number];
 
+// Farmers decide on net cash, payment speed or queue length, so the list can be
+// ordered by whichever of the three they care about.
+const SORTS = ['net', 'payment', 'queue'] as const;
+type Sort = (typeof SORTS)[number];
+
+const SORT_LABELS: Record<Sort, string> = {
+  net: 'Best net first',
+  payment: 'Fastest payment',
+  queue: 'Shortest queue',
+};
+
+const QUEUE_WEIGHT: Record<string, number> = { Low: 0, Medium: 1, High: 2 };
+
 const TAB_LABELS: Record<Tab, string> = {
   prices: 'Prices',
   bookings: 'Bookings',
@@ -65,6 +78,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
   const router = useRouter();
   const { factories, farmer, bookings, payouts } = initialData;
   const [distanceBand, setDistanceBand] = useState<DistanceBand>('0-15 km');
+  const [sortBy, setSortBy] = useState<Sort>('net');
   const [selectedFactory, setSelectedFactory] = useState<Factory | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('prices');
   const [authError, setAuthError] = useState('');
@@ -78,6 +92,37 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
     if (distanceBand === '16-30 km') return Number(f.transport_rate_16_30km || 1050);
     return Number(f.transport_rate_31_plus_km || 1350);
   };
+
+  // Price, transport and net are derived together so every card and the sort
+  // order always describe the same numbers.
+  const priceRows = factories.map((f) => {
+    const gross = Number(f.price_per_tonne_kes);
+    const transport = getTransportRate(f);
+    return { factory: f, gross, transport, net: gross - transport };
+  });
+
+  const sortedRows = [...priceRows].sort((a, b) => {
+    if (sortBy === 'payment') return Number(a.factory.avg_payment_days) - Number(b.factory.avg_payment_days);
+    if (sortBy === 'queue') {
+      const byQueue =
+        (QUEUE_WEIGHT[a.factory.queue_status] ?? 1) - (QUEUE_WEIGHT[b.factory.queue_status] ?? 1);
+      if (byQueue !== 0) return byQueue;
+    }
+    return b.net - a.net;
+  });
+
+  const bestNet = priceRows.length > 0 ? Math.max(...priceRows.map((row) => row.net)) : 0;
+  const latestUpdate = factories.reduce<string | null>((latest, f) => {
+    if (!f.last_updated) return latest;
+    return !latest || new Date(f.last_updated) > new Date(latest) ? f.last_updated : latest;
+  }, null);
+
+  const nets = priceRows.map((row) => row.net).sort((a, b) => a - b);
+  const medianNet = nets.length
+    ? nets.length % 2 === 1
+      ? nets[(nets.length - 1) / 2]
+      : Math.round((nets[nets.length / 2 - 1] + nets[nets.length / 2]) / 2)
+    : 0;
 
   async function handleAuth(formData: FormData) {
     const res = await registerOrLoginFarmer(formData);
@@ -227,11 +272,31 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              {SORTS.map((sort) => (
+                <button
+                  key={sort}
+                  onClick={() => setSortBy(sort)}
+                  aria-pressed={sortBy === sort}
+                  className={`rounded-md border px-3 py-1.5 text-xs font-medium transition ${
+                    sortBy === sort
+                      ? 'border-ink bg-inverse text-inverse-ink'
+                      : 'border-line-strong text-ink-muted hover:border-ink hover:text-ink'
+                  }`}
+                >
+                  {SORT_LABELS[sort]}
+                </button>
+              ))}
+              {latestUpdate && (
+                <span className="ml-auto text-xs text-ink-faint">
+                  Prices updated {fmtDate(latestUpdate)}
+                </span>
+              )}
+            </div>
+
             <div className="grid gap-3">
-              {factories.map((f) => {
-                const gross = Number(f.price_per_tonne_kes);
-                const transport = getTransportRate(f);
-                const netPerTonne = gross - transport;
+              {sortedRows.map(({ factory: f, gross, transport, net: netPerTonne }) => {
+                const vsMedian = netPerTonne - medianNet;
                 return (
                   <div
                     key={f.factory_id}
@@ -243,6 +308,12 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-medium text-subtle-ink">
                           {f.payment_speed_rating}
                         </span>
+                        {/* Only the top net for the chosen distance band earns this. */}
+                        {netPerTonne === bestNet && (
+                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+                            Best net here
+                          </span>
+                        )}
                       </div>
                       <p className="mt-0.5 text-xs text-ink-soft">
                         {f.location} • Queue: <strong className="font-medium text-ink-muted">{f.queue_status}</strong>
@@ -264,6 +335,13 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                             KES {netPerTonne.toLocaleString('en-KE')}/tonne
                           </span>
                         </div>
+                        {/* Position against the middle mill: an absolute number alone
+                            is hard to judge across ten factories. */}
+                        <p className="text-xs text-ink-faint">
+                          {Math.abs(vsMedian) < 1
+                            ? 'Level with the median mill'
+                            : `${vsMedian > 0 ? '+' : '−'}KES ${Math.abs(vsMedian).toLocaleString('en-KE')} vs the median mill`}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center">
