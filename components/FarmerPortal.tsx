@@ -35,6 +35,32 @@ const PRIMARY_BUTTON =
 const SECONDARY_BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-md border border-line-strong px-4 py-2.5 text-sm font-medium text-ink transition hover:border-ink';
 
+const NOTICE_CLASS =
+  'rounded-md border border-red-300 bg-red-50 p-2.5 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200';
+
+const HINT_CLASS =
+  'rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200';
+
+// Bookings run from "Pending Confirmation" to "Weighed & Delivered". The tone
+// says which end of that queue a farmer is at before the words are read.
+function statusTone(status: string) {
+  const s = status.toLowerCase();
+  if (s.includes('cancel') || s.includes('reject')) {
+    return 'bg-red-50 text-red-800 dark:bg-red-500/10 dark:text-red-200';
+  }
+  if (s.includes('weigh') || s.includes('deliver') || s.includes('paid')) {
+    return 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200';
+  }
+  if (s.includes('assign') || s.includes('confirm') || s.includes('truck')) {
+    return 'bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-200';
+  }
+  return 'bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200';
+}
+
+// Kenyan date format, rather than the visitor's browser locale.
+const fmtDate = (value: string) =>
+  new Date(value).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
+
 export default function FarmerPortal({ initialData }: { initialData: AppData }) {
   const router = useRouter();
   const { factories, farmer, bookings, payouts } = initialData;
@@ -42,6 +68,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
   const [selectedFactory, setSelectedFactory] = useState<Factory | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('prices');
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState(false);
 
   const bankLast4 = farmer?.bank_account_number?.slice(-4) ?? '';
   const hasBankAccount = Boolean(farmer?.bank_name && bankLast4);
@@ -93,7 +120,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
         {/* Farmer quick login / auto-register */}
         {!farmer ? (
-          <section className={`${CARD_CLASS} p-5`}>
+          <section id="farmer-signin" className={`${CARD_CLASS} scroll-mt-20 p-5`}>
             <h2 className="text-lg font-medium tracking-tight">
               Farmer account (auto-assigns your farmer ID)
             </h2>
@@ -101,6 +128,12 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               Enter your M-Pesa phone number to log in, or fill in your farm details to create a free
               account.
             </p>
+            {authNotice && (
+              <p className={`${HINT_CLASS} mt-4`}>
+                Enter your M-Pesa number below to get a farmer ID first — the truck booking is tied
+                to that ID.
+              </p>
+            )}
             <form action={handleAuth} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input
                 name="phone_number"
@@ -143,11 +176,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                   />
                 </div>
               </fieldset>
-              {authError && (
-                <p className="rounded-md border border-red-300 bg-red-50 p-2.5 text-sm text-red-800 sm:col-span-2 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200">
-                  {authError}
-                </p>
-              )}
+              {authError && <p className={`${NOTICE_CLASS} sm:col-span-2`}>{authError}</p>}
               <button type="submit" className={`${PRIMARY_BUTTON} sm:col-span-2`}>
                 Continue &amp; get farmer ID
               </button>
@@ -241,7 +270,12 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                       <button
                         onClick={() => {
                           if (!farmer) {
-                            alert('Enter your phone number above first to get your Farmer ID.');
+                            // A banner beside the form beats a browser alert: it stays
+                            // on screen while the farmer types.
+                            setAuthNotice(true);
+                            document
+                              .getElementById('farmer-signin')
+                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                             return;
                           }
                           setSelectedFactory(f);
@@ -314,7 +348,22 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
         {/* Tab 2: bookings tracker */}
         {activeTab === 'bookings' && farmer && (
           <section className="space-y-3">
-            {bookings.length === 0 && <p className="text-sm text-ink-muted">No harvest bookings yet.</p>}
+            {bookings.length === 0 && (
+              <div className={`${CARD_CLASS} p-6 text-center`}>
+                <p className="text-sm font-medium">No harvest bookings yet.</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
+                  A booking holds your place in the factory queue. Pick a mill in the Prices tab and
+                  request its truck — it will appear here with its status.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('prices')}
+                  className={`${PRIMARY_BUTTON} mt-4`}
+                >
+                  Compare factory prices
+                </button>
+              </div>
+            )}
             {bookings.map((b) => (
               <div
                 key={b.booking_id}
@@ -322,17 +371,24 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               >
                 <div>
                   <div className="font-mono text-xs text-ink-soft">
-                    {b.booking_id} • {new Date(b.harvest_date).toLocaleDateString()}
+                    {b.booking_id} • {fmtDate(b.harvest_date)}
                   </div>
                   <div className="font-medium">
                     {b.factory_name} ({b.est_tonnage} tonnes)
                   </div>
-                  <div className="text-xs text-ink-soft">
-                    Distance: {b.distance_band}{' '}
-                    {b.factory_truck_plate ? `• Truck: ${b.factory_truck_plate}` : ''}
-                  </div>
+                  <div className="text-xs text-ink-soft">Distance: {b.distance_band}</div>
+                  {b.factory_truck_plate && (
+                    <div className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5 font-mono text-xs text-ink">
+                      <span className="font-sans text-[10px] uppercase tracking-wide text-ink-soft">
+                        Truck
+                      </span>
+                      {b.factory_truck_plate}
+                    </div>
+                  )}
                 </div>
-                <span className="whitespace-nowrap rounded-md bg-subtle px-2 py-1 text-xs font-medium text-subtle-ink">
+                <span
+                  className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium ${statusTone(b.status)}`}
+                >
                   {b.status}
                 </span>
               </div>
@@ -344,7 +400,16 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
         {activeTab === 'payouts' && farmer && (
           <section className="space-y-3">
             {payouts.length === 0 && (
-              <p className="text-sm text-ink-muted">No weighbridge tickets recorded yet.</p>
+              <div className={`${CARD_CLASS} p-6 text-center`}>
+                <p className="text-sm font-medium">No weighbridge tickets yet.</p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
+                  When your cane is weighed, the clerk enters the ticket and every deduction appears
+                  here — gross value, transport, cutters, advances and cess, down to the shilling.
+                </p>
+                <Link href="/#deductions" className={`${SECONDARY_BUTTON} mt-4`}>
+                  See how a payout is built
+                </Link>
+              </div>
             )}
             {payouts.map((p) => (
               <div key={p.ticket_no} className={`${CARD_CLASS} p-5`}>
@@ -353,9 +418,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                     <div className="font-mono text-xs text-ink-soft">Ticket #{p.ticket_no}</div>
                     <div className="font-medium">{p.factory_name}</div>
                   </div>
-                  <div className="text-xs text-ink-soft">
-                    {new Date(p.delivery_date).toLocaleDateString()}
-                  </div>
+                  <div className="text-xs text-ink-soft">{fmtDate(p.delivery_date)}</div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between rounded-xl bg-subtle p-3">
