@@ -15,6 +15,9 @@ export const metadata: Metadata = {
 
 const kes = (value: number) => value.toLocaleString('en-KE');
 
+const fmtUpdate = (value: string) =>
+  new Date(value).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
+
 function Arrow() {
   return (
     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
@@ -101,14 +104,19 @@ function LivePriceCard({ factory }: { factory: Factory }) {
         </div>
       </dl>
 
-      <p className="mt-4 flex items-center justify-between text-xs text-ink-soft">
+      <div className="mt-4 flex items-center justify-between gap-3 text-xs text-ink-soft">
         <span>
           Queue: <strong className="font-medium text-subtle-ink">{factory.queue_status}</strong>
         </span>
-        <span className="opacity-0 transition group-hover:opacity-100">
+        {/* Always visible: a hover-only arrow does not exist on a phone. */}
+        <Link
+          href="/portal"
+          className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition group-hover:text-ink"
+        >
+          Compare in portal
           <Arrow />
-        </span>
-      </p>
+        </Link>
+      </div>
     </article>
   );
 }
@@ -140,12 +148,23 @@ async function LivePrices() {
     );
   }
 
+  // The newest clerk edit is the useful freshness signal for the whole grid.
+  const latestUpdate = factories.reduce<string | null>((latest, factory) => {
+    if (!factory.last_updated) return latest;
+    return !latest || new Date(factory.last_updated) > new Date(latest) ? factory.last_updated : latest;
+  }, null);
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {factories.slice(0, 9).map((factory) => (
-        <LivePriceCard key={factory.factory_id} factory={factory} />
-      ))}
-    </div>
+    <>
+      {latestUpdate && (
+        <p className="mb-3 text-xs text-ink-faint">Rates last updated {fmtUpdate(latestUpdate)}</p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {factories.slice(0, 9).map((factory) => (
+          <LivePriceCard key={factory.factory_id} factory={factory} />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -501,6 +520,22 @@ export default function Home() {
           </div>
         </section>
 
+        {/* FIELD NOTE — the one rule the product is built around */}
+        <section className="border-y border-line">
+          <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
+              The rule we build around
+            </p>
+            <p className="mx-auto mt-5 max-w-2xl text-balance text-2xl italic leading-snug tracking-tight sm:text-3xl">
+              A farmer should never have to guess what the factory paid for.
+            </p>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">
+              Weights, transport, cutters, advances and cess are recorded once, on the ticket, and
+              the same figures are shown to the grower and the clerk. Nobody retypes a payout.
+            </p>
+          </div>
+        </section>
+
         {/* DEDUCTIONS */}
         <section id="deductions" className="scroll-mt-24">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
@@ -656,6 +691,9 @@ export default function Home() {
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
               Sign in with your M-Pesa number, compare the mills, and keep the paperwork where you
               can see it.
+            </p>
+            <p className="mx-auto mt-4 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-soft">
+              Bungoma · Kakamega · Busia · Kisumu
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
