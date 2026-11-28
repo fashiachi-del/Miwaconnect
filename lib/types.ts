@@ -23,6 +23,11 @@ export type Farmer = {
   county_ward: string;
   plot_size_acres: string | number;
   contract_status: string;
+  // Null until the farmer saves their payout account.
+  bank_name: string | null;
+  bank_branch: string | null;
+  bank_account_name: string | null;
+  bank_account_number: string | null;
   created_at: string;
 };
 

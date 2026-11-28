@@ -109,6 +109,27 @@ export async function registerOrLoginFarmer(
   return { farmer: inserted[0] };
 }
 
+export async function updateFarmerBankDetails(formData: FormData): Promise<void> {
+  const farmerId = String(formData.get('farmer_id') || '').trim();
+  const bankName = String(formData.get('bank_name') || '').trim();
+  const bankBranch = String(formData.get('bank_branch') || '').trim();
+  const accountName = String(formData.get('bank_account_name') || '').trim();
+  const accountNumber = String(formData.get('bank_account_number') || '').trim();
+
+  if (!farmerId) return;
+
+  await sql`
+    UPDATE farmers
+    SET bank_name = ${bankName || null},
+        bank_branch = ${bankBranch || null},
+        bank_account_name = ${accountName || null},
+        bank_account_number = ${accountNumber || null}
+    WHERE farmer_id = ${farmerId}
+  `;
+  revalidatePath('/portal');
+  revalidatePath('/admin');
+}
+
 export async function createBooking(formData: FormData): Promise<void> {
   const farmerId = String(formData.get('farmer_id'));
   const factoryId = String(formData.get('factory_id'));

@@ -3,19 +3,38 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { registerOrLoginFarmer, createBooking } from '@/lib/actions';
+import {
+  registerOrLoginFarmer,
+  createBooking,
+  updateFarmerBankDetails,
+} from '@/lib/actions';
 import type { AppData, Factory } from '@/lib/types';
 
 const DISTANCE_BANDS = ['0-15 km', '16-30 km', '31+ km'] as const;
 type DistanceBand = (typeof DISTANCE_BANDS)[number];
+
+const TABS = ['prices', 'bookings', 'payouts', 'account'] as const;
+type Tab = (typeof TABS)[number];
+
+const TAB_LABELS: Record<Tab, string> = {
+  prices: 'Prices',
+  bookings: 'Bookings',
+  payouts: 'Deductions',
+  account: 'Bank',
+};
+
+const FIELD_CLASS = 'w-full border p-2.5 rounded-lg mt-1';
 
 export default function FarmerPortal({ initialData }: { initialData: AppData }) {
   const router = useRouter();
   const { factories, farmer, bookings, payouts } = initialData;
   const [distanceBand, setDistanceBand] = useState<DistanceBand>('0-15 km');
   const [selectedFactory, setSelectedFactory] = useState<Factory | null>(null);
-  const [activeTab, setActiveTab] = useState<'prices' | 'bookings' | 'payouts'>('prices');
+  const [activeTab, setActiveTab] = useState<Tab>('prices');
   const [authError, setAuthError] = useState('');
+
+  const bankLast4 = farmer?.bank_account_number?.slice(-4) ?? '';
+  const hasBankAccount = Boolean(farmer?.bank_name && bankLast4);
 
   const getTransportRate = (f: Factory) => {
     if (distanceBand === '0-15 km') return Number(f.transport_rate_0_15km || 750);
@@ -86,21 +105,22 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
           </section>
         ) : (
           <div className="flex gap-2 bg-white p-1.5 rounded-xl border border-stone-200">
-            {(['prices', 'bookings', 'payouts'] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`flex-1 py-2 rounded-lg text-sm font-semibold capitalize ${
-                  activeTab === tab ? 'bg-emerald-700 text-white' : 'text-stone-600'
-                }`}
-              >
-                {tab === 'prices'
-                  ? 'Factory Prices'
-                  : tab === 'bookings'
-                    ? `Bookings (${bookings.length})`
-                    : `Deductions (${payouts.length})`}
-              </button>
-            ))}
+            {TABS.map((tab) => {
+              const count =
+                tab === 'bookings' ? bookings.length : tab === 'payouts' ? payouts.length : null;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`flex-1 py-2 px-1 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                    activeTab === tab ? 'bg-emerald-700 text-white' : 'text-stone-600'
+                  }`}
+                >
+                  {TAB_LABELS[tab]}
+                  {count !== null && <span className="hidden sm:inline"> ({count})</span>}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -300,6 +320,80 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 </div>
               </div>
             ))}
+          </section>
+        )}
+
+        {/* TAB 4: BANK DETAILS FOR FACTORY PAYOUTS */}
+        {activeTab === 'account' && farmer && (
+          <section className="space-y-3">
+            <form
+              action={updateFarmerBankDetails}
+              className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm space-y-4"
+            >
+              <div>
+                <h2 className="font-bold text-lg">Bank Details for Payouts</h2>
+                <p className="text-sm text-stone-600">
+                  Most factories pay outgrowers by bank transfer. Keep this account current so your
+                  cane payment is not delayed.
+                </p>
+              </div>
+              <input type="hidden" name="farmer_id" value={farmer.farmer_id} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold">
+                  Bank Name
+                  <input
+                    name="bank_name"
+                    required
+                    defaultValue={farmer.bank_name ?? ''}
+                    placeholder="e.g. Equity Bank"
+                    className={FIELD_CLASS}
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Branch
+                  <input
+                    name="bank_branch"
+                    defaultValue={farmer.bank_branch ?? ''}
+                    placeholder="e.g. Bungoma"
+                    className={FIELD_CLASS}
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Account Name
+                  <input
+                    name="bank_account_name"
+                    required
+                    defaultValue={farmer.bank_account_name ?? farmer.full_name}
+                    placeholder="Name on the account"
+                    className={FIELD_CLASS}
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Account Number
+                  <input
+                    name="bank_account_number"
+                    required
+                    inputMode="numeric"
+                    defaultValue={farmer.bank_account_number ?? ''}
+                    placeholder="e.g. 0123456789"
+                    className={FIELD_CLASS}
+                  />
+                </label>
+              </div>
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                <span className="text-xs text-stone-500">
+                  {hasBankAccount
+                    ? `Saved: ${farmer.bank_name} • account ending ${bankLast4}`
+                    : 'No bank account saved yet.'}
+                </span>
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2.5 rounded-lg"
+                >
+                  Save Bank Details
+                </button>
+              </div>
+            </form>
           </section>
         )}
       </main>

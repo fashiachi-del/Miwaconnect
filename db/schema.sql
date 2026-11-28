@@ -31,8 +31,19 @@ CREATE TABLE IF NOT EXISTS farmers (
   county_ward       TEXT NOT NULL DEFAULT '',
   plot_size_acres   NUMERIC(8,2) NOT NULL DEFAULT 0,
   contract_status   TEXT NOT NULL DEFAULT 'Private / Independent',
+  -- Factories usually pay outgrowers by bank transfer.
+  bank_name         TEXT,
+  bank_branch       TEXT,
+  bank_account_name TEXT,
+  bank_account_number TEXT,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Existing databases created before bank details existed need the columns added.
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_name TEXT;
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_branch TEXT;
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_account_name TEXT;
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_account_number TEXT;
 
 -- Booking IDs are auto-assigned as BK-0001, BK-0002, ...
 CREATE SEQUENCE IF NOT EXISTS booking_id_seq;
