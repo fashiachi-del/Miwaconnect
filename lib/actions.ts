@@ -92,16 +92,37 @@ export async function registerOrLoginFarmer(
   `) as Farmer[];
 
   if (existing.length > 0) {
-    return { farmer: existing[0] };
+    // A returning farmer may have typed bank details before logging in.
+    const bankName = String(formData.get('bank_name') || '').trim();
+    if (!bankName) return { farmer: existing[0] };
+
+    const updated = (await sql`
+      UPDATE farmers
+      SET bank_name = ${bankName},
+          bank_branch = ${String(formData.get('bank_branch') || '').trim() || null},
+          bank_account_name = ${String(formData.get('bank_account_name') || '').trim() || null},
+          bank_account_number = ${String(formData.get('bank_account_number') || '').trim() || null}
+      WHERE farmer_id = ${existing[0].farmer_id}
+      RETURNING *
+    `) as Farmer[];
+    revalidatePath('/portal');
+    return { farmer: updated[0] };
   }
 
   if (!fullName) {
     return { error: 'Full name is required to create a new farmer account.' };
   }
 
+  const bankName = String(formData.get('bank_name') || '').trim();
+  const bankBranch = String(formData.get('bank_branch') || '').trim();
+  const bankAccountName = String(formData.get('bank_account_name') || '').trim();
+  const bankAccountNumber = String(formData.get('bank_account_number') || '').trim();
+
   const inserted = (await sql`
-    INSERT INTO farmers (full_name, phone_number, county_ward, plot_size_acres, contract_status)
-    VALUES (${fullName}, ${phone}, ${countyWard}, ${plotAcres}, ${contractStatus})
+    INSERT INTO farmers (full_name, phone_number, county_ward, plot_size_acres, contract_status,
+                         bank_name, bank_branch, bank_account_name, bank_account_number)
+    VALUES (${fullName}, ${phone}, ${countyWard}, ${plotAcres}, ${contractStatus},
+            ${bankName || null}, ${bankBranch || null}, ${bankAccountName || null}, ${bankAccountNumber || null})
     RETURNING *
   `) as Farmer[];
 
@@ -160,7 +181,11 @@ export async function getAdminData(): Promise<AdminData> {
     ORDER BY b.created_at DESC
   `) as AdminBooking[];
 
-  return { factories, bookings };
+  const farmers = (await sql`
+    SELECT * FROM farmers ORDER BY full_name ASC
+  `) as Farmer[];
+
+  return { factories, bookings, farmers };
 }
 
 export async function updateFactoryPrice(formData: FormData): Promise<void> {

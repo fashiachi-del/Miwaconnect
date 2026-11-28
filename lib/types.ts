@@ -81,4 +81,5 @@ export type AppData = {
 export type AdminData = {
   factories: Factory[];
   bookings: AdminBooking[];
+  farmers: Farmer[];
 };

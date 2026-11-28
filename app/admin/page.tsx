@@ -40,7 +40,7 @@ async function AdminDashboard({
     );
   }
 
-  const { factories, bookings } = await getAdminData();
+  const { factories, bookings, farmers } = await getAdminData();
 
   return (
     <div className="min-h-screen bg-stone-100 p-4 text-neutral-900 sm:p-6">
@@ -124,6 +124,46 @@ async function AdminDashboard({
               Record Weighbridge Ticket &amp; Publish Farmer Statement
             </button>
           </form>
+        </section>
+
+        {/* SECTION 3: FARMER PAYOUT BANK ACCOUNTS */}
+        <section className="bg-white p-5 rounded-xl shadow-sm space-y-4">
+          <h2 className="font-bold text-lg">3. Farmer Payout Bank Accounts</h2>
+          {farmers.length === 0 ? (
+            <p className="text-sm text-stone-500">No farmers registered yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b text-xs uppercase text-stone-500">
+                  <tr>
+                    <th className="py-2 pr-3">Farmer</th>
+                    <th className="py-2 pr-3">Phone</th>
+                    <th className="py-2 pr-3">Bank</th>
+                    <th className="py-2 pr-3">Branch</th>
+                    <th className="py-2 pr-3">Account Name</th>
+                    <th className="py-2">Account No.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {farmers.map((f) => (
+                    <tr key={f.farmer_id} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-3">
+                        <div className="font-semibold">{f.full_name}</div>
+                        <div className="font-mono text-xs text-stone-500">{f.farmer_id}</div>
+                      </td>
+                      <td className="whitespace-nowrap py-2 pr-3">{f.phone_number}</td>
+                      <td className="py-2 pr-3">{f.bank_name ?? '—'}</td>
+                      <td className="py-2 pr-3">{f.bank_branch ?? '—'}</td>
+                      <td className="py-2 pr-3">{f.bank_account_name ?? '—'}</td>
+                      <td className="whitespace-nowrap py-2 font-mono">
+                        {f.bank_account_number ?? '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </div>

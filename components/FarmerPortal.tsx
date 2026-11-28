@@ -93,6 +93,24 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 <option value="Private / Independent">Private / Independent Cane</option>
                 <option value="Contracted">Contracted Outgrower</option>
               </select>
+
+              {/* Optional at signup; editable later under the Bank tab. */}
+              <fieldset className="sm:col-span-2 border-t border-stone-200 pt-3 space-y-2">
+                <legend className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Bank Details for Payouts (optional)
+                </legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input name="bank_name" placeholder="Bank Name (e.g. Equity)" className="border p-2.5 rounded-lg" />
+                  <input name="bank_branch" placeholder="Branch (e.g. Bungoma)" className="border p-2.5 rounded-lg" />
+                  <input name="bank_account_name" placeholder="Account Name" className="border p-2.5 rounded-lg" />
+                  <input
+                    name="bank_account_number"
+                    inputMode="numeric"
+                    placeholder="Account Number"
+                    className="border p-2.5 rounded-lg"
+                  />
+                </div>
+              </fieldset>
               {authError && (
                 <p className="sm:col-span-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
                   {authError}
