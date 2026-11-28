@@ -1,8 +1,11 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { getAppData } from './actions';
-import type { Factory } from './types';
+import { getAppData } from '@/lib/actions';
+import PhotoCarousel from '@/components/PhotoCarousel';
+import ThemeToggle from '@/components/ThemeToggle';
+import type { Factory } from '@/lib/types';
 
 export const metadata: Metadata = {
   title: 'MiwaConnect Kenya — Know what your cane is worth',
@@ -65,54 +68,42 @@ function WalletIcon() {
   );
 }
 
-function speedTone(rating: string) {
-  if (rating.startsWith('Fast')) return 'bg-emerald-100 text-emerald-800';
-  if (rating.startsWith('Moderate')) return 'bg-amber-100 text-amber-900';
-  return 'bg-rose-100 text-rose-800';
-}
-
-function queueTone(queue: string) {
-  if (queue === 'Low') return 'text-emerald-700';
-  if (queue === 'Medium') return 'text-amber-700';
-  return 'text-rose-700';
-}
-
 function LivePriceCard({ factory }: { factory: Factory }) {
   const price = Number(factory.price_per_tonne_kes);
   const transport = Number(factory.transport_rate_0_15km);
   const net = price - transport;
 
   return (
-    <article className="group rounded-2xl border border-emerald-950/8 bg-white p-5 shadow-[0_1px_0_rgba(6,54,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-950/5">
+    <article className="group rounded-2xl border border-line bg-surface p-5 transition hover:border-line-strong">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold leading-tight text-emerald-950">{factory.factory_name}</h3>
-          <p className="mt-0.5 text-xs text-emerald-950/50">{factory.location}</p>
+          <h3 className="font-medium leading-tight text-ink">{factory.factory_name}</h3>
+          <p className="mt-0.5 text-xs text-ink-soft">{factory.location}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${speedTone(factory.payment_speed_rating)}`}>
+        <span className="shrink-0 text-[11px] uppercase tracking-wide text-ink-soft">
           {factory.payment_speed_rating}
         </span>
       </div>
 
       <div className="mt-5 flex items-baseline gap-1.5">
-        <span className="text-2xl font-semibold tracking-tight text-emerald-950">KES {kes(price)}</span>
-        <span className="text-xs text-emerald-950/50">/ tonne</span>
+        <span className="text-2xl font-medium tracking-tight text-ink">KES {kes(price)}</span>
+        <span className="text-xs text-ink-soft">/ tonne</span>
       </div>
 
-      <dl className="mt-4 space-y-1.5 border-t border-dashed border-emerald-950/10 pt-3 text-xs">
-        <div className="flex justify-between gap-3 text-emerald-950/60">
+      <dl className="mt-4 space-y-1.5 border-t border-dashed border-line pt-3 text-xs">
+        <div className="flex justify-between gap-3 text-ink-muted">
           <dt>Factory transport (0–15 km)</dt>
           <dd className="tabular-nums">− KES {kes(transport)}</dd>
         </div>
-        <div className="flex justify-between gap-3 font-medium text-emerald-800">
+        <div className="flex justify-between gap-3 font-medium text-ink">
           <dt>Est. net per tonne</dt>
           <dd className="tabular-nums">KES {kes(net)}</dd>
         </div>
       </dl>
 
-      <p className="mt-4 flex items-center justify-between text-xs text-emerald-950/45">
+      <p className="mt-4 flex items-center justify-between text-xs text-ink-soft">
         <span>
-          Queue: <strong className={`font-medium ${queueTone(factory.queue_status)}`}>{factory.queue_status}</strong>
+          Queue: <strong className="font-medium text-subtle-ink">{factory.queue_status}</strong>
         </span>
         <span className="opacity-0 transition group-hover:opacity-100">
           <Arrow />
@@ -134,14 +125,14 @@ async function LivePrices() {
 
   if (factories.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-emerald-950/15 bg-white/60 p-8 text-center">
-        <p className="text-sm font-medium text-emerald-950">Gate prices are being updated.</p>
-        <p className="mt-1 text-sm text-emerald-950/60">
+      <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-8 text-center">
+        <p className="text-sm font-medium text-ink">Gate prices are being updated.</p>
+        <p className="mt-1 text-sm text-ink-muted">
           Open the farmer portal to see the latest rates, or try again in a moment.
         </p>
         <Link
           href="/portal"
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
+          className="mt-4 inline-flex items-center gap-2 rounded-md bg-inverse px-4 py-2 text-sm font-medium text-inverse-ink hover:bg-inverse-hover"
         >
           Open the portal <Arrow />
         </Link>
@@ -162,7 +153,7 @@ function PriceSkeleton() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
       {Array.from({ length: 6 }).map((_, index) => (
-        <div key={index} className="h-52 animate-pulse rounded-2xl border border-emerald-950/5 bg-white/70" />
+        <div key={index} className="h-52 animate-pulse rounded-2xl border border-line bg-subtle" />
       ))}
     </div>
   );
@@ -230,43 +221,49 @@ export default function Home() {
   const netPayout = grossValue - transport - cutters - inputLoan - cess;
 
   return (
-    <div className="min-h-screen bg-[#f7f4ec] text-emerald-950 selection:bg-amber-200 selection:text-emerald-950">
+    <div className="min-h-screen bg-surface text-ink selection:bg-inverse selection:text-inverse-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-emerald-900 focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-inverse focus:px-4 focus:py-2 focus:text-sm focus:text-inverse-ink"
       >
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-emerald-950/5 bg-[#f7f4ec]/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-amber-200">
-              <Sprout />
-            </span>
+            <Image
+              src="/logo.webp"
+              alt="MiwaConnect"
+              width={1024}
+              height={1024}
+              preload
+              className="h-14 w-14 rounded-full"
+            />
             <span className="leading-tight">
-              <span className="block text-sm font-semibold tracking-tight">MiwaConnect</span>
-              <span className="block text-[11px] text-emerald-950/50">Kenya</span>
+              <span className="block text-sm font-medium tracking-tight">MiwaConnect</span>
+              <span className="block text-[11px] text-ink-soft">Kenya</span>
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm text-emerald-950/70 md:flex">
-            <a href="#prices" className="hover:text-emerald-900">Gate prices</a>
-            <a href="#how" className="hover:text-emerald-900">How it works</a>
-            <a href="#deductions" className="hover:text-emerald-900">Payouts</a>
-            <a href="#faq" className="hover:text-emerald-900">Questions</a>
+          <nav className="hidden items-center gap-7 text-sm text-ink-muted md:flex">
+            <a href="#prices" className="hover:text-ink">Gate prices</a>
+            <a href="#how" className="hover:text-ink">How it works</a>
+            <a href="#deductions" className="hover:text-ink">Payouts</a>
+            <a href="#faq" className="hover:text-ink">Questions</a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <Link
               href="/admin"
-              className="hidden rounded-full px-3 py-2 text-sm font-medium text-emerald-950/70 hover:text-emerald-900 sm:inline-flex"
+              className="hidden text-sm text-ink-muted hover:text-ink sm:inline-flex"
             >
               Clerk login
             </Link>
+            <ThemeToggle />
             <Link
               href="/portal"
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900"
+              className="inline-flex items-center gap-2 rounded-md bg-inverse px-4 py-2 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover"
             >
               Farmer portal <Arrow />
             </Link>
@@ -275,29 +272,38 @@ export default function Home() {
       </header>
 
       <main id="main">
-        {/* HERO */}
-        <section className="relative overflow-hidden">
+        {/* NAME + WHAT IT IS, OVER THE PHOTO BAND */}
+        <section className="relative isolate flex min-h-[520px] items-center overflow-hidden border-b border-line bg-surface sm:min-h-[600px] lg:min-h-[660px]">
+          <PhotoCarousel />
+          {/* Fades the photographs out from the top left so the words stay readable, never below 50%. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-40 right-[-10%] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(251,191,36,0.28),transparent_65%)]"
+            className="absolute inset-0 bg-linear-to-br from-surface via-surface/88 to-surface/50"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-40 top-40 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(6,95,70,0.14),transparent_65%)]"
-          />
+          <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-28">
+            <h1 className="mx-auto max-w-3xl text-5xl font-medium leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+              MiwaConnect
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
+              A farmer-facing digital platform that registers independent (“private”), contracted sugarcane
+              growers across Bungoma, Kakamega, Busia and Kisumu.
+            </p>
+          </div>
+        </section>
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20">
+        {/* HERO */}
+        <section>
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-white px-3 py-1 text-xs font-medium text-emerald-900">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
                 Built for Kenyan cane growers
               </p>
 
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
-                Know what your cane is <span className="text-emerald-700">worth</span> before the lorry leaves.
-              </h1>
+              <h2 className="mt-5 text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
+                Know what your cane is worth before the lorry leaves.
+              </h2>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-emerald-950/65 sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
                 Compare gate prices from ten Kenyan sugar factories, see what transport really costs,
                 book a factory lorry, and follow every weighbridge deduction down to the shilling.
               </p>
@@ -305,25 +311,25 @@ export default function Home() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="/portal"
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-900"
+                  className="inline-flex items-center gap-2 rounded-md bg-inverse px-6 py-3 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover"
                 >
                   Check gate prices <Arrow />
                 </Link>
                 <a
                   href="#deductions"
-                  className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 bg-white/70 px-6 py-3 text-sm font-semibold text-emerald-900 transition hover:bg-white"
+                  className="inline-flex items-center gap-2 rounded-md border border-line-strong px-6 py-3 text-sm font-medium text-ink transition hover:border-ink"
                 >
                   See how payouts work
                 </a>
               </div>
 
-              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-emerald-950/55">
+              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-soft">
                 <li className="flex items-center gap-1.5"><Check /> Free to use</li>
                 <li className="flex items-center gap-1.5"><Check /> No app to install</li>
                 <li className="flex items-center gap-1.5"><Check /> Works on any phone</li>
               </ul>
 
-              <p className="mt-8 max-w-lg border-t border-emerald-950/10 pt-5 text-xs leading-relaxed text-emerald-950/45">
+              <p className="mt-8 max-w-lg border-t border-line pt-5 text-xs leading-relaxed text-ink-soft">
                 Covering Mumias, Nzoia, Chemelil, Muhoroni, Sony, Kibos, Butali, Sukari,
                 West Kenya and Transmara.
               </p>
@@ -331,89 +337,81 @@ export default function Home() {
 
             {/* SAMPLE SETTLEMENT CARD */}
             <div className="relative mx-auto w-full max-w-md lg:mx-0 lg:justify-self-end">
-              <div className="absolute -inset-3 -z-10 rotate-2 rounded-[2rem] bg-emerald-800/10" aria-hidden="true" />
-              <div className="rounded-[1.75rem] border border-emerald-950/10 bg-white p-6 shadow-2xl shadow-emerald-950/10">
+              <div className="rounded-2xl border border-line bg-surface p-6 shadow-lg shadow-black/5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-950/40">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">
                       Sample weighbridge statement
                     </p>
-                    <p className="mt-1 text-sm font-semibold">Ticket WB-2481 · Nzoia Sugar</p>
+                    <p className="mt-1 text-sm font-medium">Ticket WB-2481 · Nzoia Sugar</p>
                   </div>
-                  <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-stone-500">
+                  <span className="text-[10px] uppercase tracking-wide text-ink-faint">
                     Illustrative
                   </span>
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-stone-50 p-3 text-xs">
+                <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-line p-3 text-xs">
                   <div>
-                    <p className="text-emerald-950/45">Gross weight</p>
-                    <p className="mt-0.5 font-semibold tabular-nums">{grossTonnes.toFixed(1)} t</p>
+                    <p className="text-ink-soft">Gross weight</p>
+                    <p className="mt-0.5 font-medium tabular-nums">{grossTonnes.toFixed(1)} t</p>
                   </div>
                   <div>
-                    <p className="text-emerald-950/45">Tare</p>
-                    <p className="mt-0.5 font-semibold tabular-nums">{tareTonnes.toFixed(1)} t</p>
+                    <p className="text-ink-soft">Tare</p>
+                    <p className="mt-0.5 font-medium tabular-nums">{tareTonnes.toFixed(1)} t</p>
                   </div>
                   <div>
-                    <p className="text-emerald-950/45">Trash deducted</p>
-                    <p className="mt-0.5 font-semibold tabular-nums">{trashPercent}%</p>
+                    <p className="text-ink-soft">Trash deducted</p>
+                    <p className="mt-0.5 font-medium tabular-nums">{trashPercent}%</p>
                   </div>
                   <div>
-                    <p className="text-emerald-950/45">Payable weight</p>
-                    <p className="mt-0.5 font-semibold tabular-nums text-emerald-800">{payable.toFixed(3)} t</p>
+                    <p className="text-ink-soft">Payable weight</p>
+                    <p className="mt-0.5 font-medium tabular-nums text-ink">{payable.toFixed(3)} t</p>
                   </div>
                 </div>
 
                 <dl className="mt-5 space-y-2.5 text-sm">
                   <div className="flex items-center justify-between">
-                    <dt className="text-emerald-950/60">Gross value ({kes(pricePerTonne)}/t)</dt>
+                    <dt className="text-ink-muted">Gross value ({kes(pricePerTonne)}/t)</dt>
                     <dd className="font-medium tabular-nums">KES {kes(grossValue)}</dd>
                   </div>
-                  <div className="flex items-center justify-between text-rose-700">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <dt>Factory transport</dt>
                     <dd className="tabular-nums">− KES {kes(transport)}</dd>
                   </div>
-                  <div className="flex items-center justify-between text-rose-700">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <dt>Cutters</dt>
                     <dd className="tabular-nums">− KES {kes(cutters)}</dd>
                   </div>
-                  <div className="flex items-center justify-between text-rose-700">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <dt>Input advance</dt>
                     <dd className="tabular-nums">− KES {kes(inputLoan)}</dd>
                   </div>
-                  <div className="flex items-center justify-between text-rose-700">
+                  <div className="flex items-center justify-between text-ink-muted">
                     <dt>Cess levy</dt>
                     <dd className="tabular-nums">− KES {kes(cess)}</dd>
                   </div>
                 </dl>
 
-                <div className="mt-5 rounded-xl bg-emerald-900 px-4 py-3.5 text-emerald-50">
+                <div className="mt-5 rounded-xl bg-inverse px-4 py-3.5 text-inverse-ink">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-emerald-200/80">
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-inverse-muted">
                       Net cash to farmer
                     </span>
-                    <span className="text-xl font-semibold tabular-nums">KES {kes(netPayout)}</span>
+                    <span className="text-xl font-medium tabular-nums">KES {kes(netPayout)}</span>
                   </div>
                 </div>
 
-                <p className="mt-4 text-[11px] leading-relaxed text-emerald-950/40">
+                <p className="mt-4 text-[11px] leading-relaxed text-ink-faint">
                   Illustrative figures only. Your statement uses the price and deductions recorded
                   against your own ticket.
                 </p>
-              </div>
-
-              <div className="absolute -bottom-5 -left-4 hidden items-center gap-2 rounded-full border border-emerald-950/10 bg-white px-4 py-2 text-xs font-medium shadow-lg sm:flex">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-                  <Check />
-                </span>
-                Every deduction itemised
               </div>
             </div>
           </div>
         </section>
 
         {/* STATS */}
-        <section className="border-y border-emerald-950/10 bg-white/50">
+        <section className="border-y border-line">
           <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 px-4 py-8 sm:px-6 lg:grid-cols-4">
             {[
               { value: '10', label: 'sugar factories compared' },
@@ -421,9 +419,9 @@ export default function Home() {
               { value: '100%', label: 'of deductions shown' },
               { value: '1', label: 'M-Pesa number to sign in' },
             ].map((stat) => (
-              <div key={stat.label} className="px-2 text-center lg:border-l lg:border-emerald-950/10 lg:first:border-l-0">
-                <p className="text-2xl font-semibold tracking-tight text-emerald-900 sm:text-3xl">{stat.value}</p>
-                <p className="mt-1 text-xs text-emerald-950/55">{stat.label}</p>
+              <div key={stat.label} className="px-2 text-center lg:border-l lg:border-line lg:first:border-l-0">
+                <p className="text-2xl font-medium tracking-tight text-ink sm:text-3xl">{stat.value}</p>
+                <p className="mt-1 text-xs text-ink-soft">{stat.label}</p>
               </div>
             ))}
           </div>
@@ -434,16 +432,16 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Today at the gate</p>
-                <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Cane prices, side by side.</h2>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-emerald-950/60">
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">Today at the gate</p>
+                <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Cane prices, side by side.</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">
                   Gate price per tonne and the estimated net after factory transport for a 0–15 km
                   farm. Rates are maintained by factory clerks and update as the season moves.
                 </p>
               </div>
               <Link
                 href="/portal"
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-white/70"
+                className="inline-flex items-center gap-2 rounded-md border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:border-ink"
               >
                 Compare all bands <Arrow />
               </Link>
@@ -455,7 +453,7 @@ export default function Home() {
               </Suspense>
             </div>
 
-            <p className="mt-6 text-xs text-emerald-950/40">
+            <p className="mt-6 text-xs text-ink-faint">
               Net figures subtract factory transport only. Cutting, input advances and cess are shown
               on your weighbridge statement.
             </p>
@@ -463,12 +461,12 @@ export default function Home() {
         </section>
 
         {/* HOW IT WORKS */}
-        <section id="how" className="scroll-mt-24 border-y border-emerald-950/10 bg-white/50">
+        <section id="how" className="scroll-mt-24 border-y border-line">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">From shamba to payout</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Four steps, no paperwork shuffle.</h2>
-              <p className="mt-3 text-sm leading-relaxed text-emerald-950/60">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">From shamba to payout</p>
+              <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Four steps, no paperwork shuffle.</h2>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">
                 The portal replaces the phone calls and the notebook: one place for the price you were
                 offered, the lorry you booked, and the money the factory says you earned.
               </p>
@@ -476,17 +474,17 @@ export default function Home() {
 
             <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, index) => (
-                <li key={step.title} className="rounded-2xl border border-emerald-950/8 bg-[#f7f4ec] p-5">
+                <li key={step.title} className="rounded-2xl border border-line p-5">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800/10 text-emerald-800">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md bg-subtle text-subtle-ink">
                       {step.icon}
                     </span>
-                    <span className="text-xs font-semibold tabular-nums text-emerald-950/25">
+                    <span className="text-xs font-medium tabular-nums text-ink-faint">
                       0{index + 1}
                     </span>
                   </div>
-                  <h3 className="mt-4 text-sm font-semibold leading-snug">{step.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-emerald-950/55">{step.body}</p>
+                  <h3 className="mt-4 text-sm font-medium leading-snug">{step.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{step.body}</p>
                 </li>
               ))}
             </ol>
@@ -497,11 +495,11 @@ export default function Home() {
         <section id="deductions" className="scroll-mt-24">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">No mystery arithmetic</p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">No mystery arithmetic</p>
+              <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
                 Every shilling has a name and a line.
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-emerald-950/65">
+              <p className="mt-4 text-sm leading-relaxed text-ink-muted">
                 Factory deductions used to arrive as a single number at the end of the season. Here
                 they arrive as a statement: weights, transport, cutters, input advances and cess,
                 each one visible before you accept the payment.
@@ -515,50 +513,50 @@ export default function Home() {
                   'A failed ticket entry cannot quietly invent a different payout.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-800 text-white">
+                    <span className="mt-0.5 text-ink-soft">
                       <Check />
                     </span>
-                    <span className="text-emerald-950/70">{item}</span>
+                    <span className="text-ink-muted">{item}</span>
                   </li>
                 ))}
               </ul>
 
               <Link
                 href="/portal"
-                className="mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900"
+                className="mt-8 inline-flex items-center gap-2 rounded-md bg-inverse px-5 py-2.5 text-sm font-medium text-inverse-ink hover:bg-inverse-hover"
               >
                 Open your statement <Arrow />
               </Link>
             </div>
 
-            <div className="rounded-[1.75rem] border border-emerald-950/10 bg-white p-6 shadow-xl shadow-emerald-950/5">
+            <div className="rounded-2xl border border-line bg-surface p-6">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-950/40">
+                <p className="text-xs font-medium uppercase tracking-wider text-ink-soft">
                   How the net is built
                 </p>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700">
+                <span className="text-[10px] uppercase tracking-wide text-ink-faint">
                   Stored in the database
                 </span>
               </div>
 
               <div className="mt-5 space-y-3 text-sm">
-                <div className="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2.5">
-                  <span className="text-emerald-950/60">Payable weight × price</span>
+                <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5">
+                  <span className="text-ink-muted">Payable weight × price</span>
                   <span className="font-medium tabular-nums">Gross value</span>
                 </div>
                 {['Factory transport', 'Harvesting / cutters', 'Input advance', 'Cess / levy'].map((line) => (
                   <div key={line} className="flex items-center justify-between px-3">
-                    <span className="text-emerald-950/55">{line}</span>
-                    <span className="font-medium tabular-nums text-rose-700">deducted</span>
+                    <span className="text-ink-muted">{line}</span>
+                    <span className="font-medium tabular-nums text-ink-soft">deducted</span>
                   </div>
                 ))}
-                <div className="flex items-center justify-between rounded-xl bg-emerald-900 px-3 py-3 text-emerald-50">
+                <div className="flex items-center justify-between rounded-xl bg-inverse px-3 py-3 text-inverse-ink">
                   <span className="text-xs font-medium uppercase tracking-wider">Net payout</span>
-                  <span className="font-semibold tabular-nums">what reaches you</span>
+                  <span className="font-medium tabular-nums">what reaches you</span>
                 </div>
               </div>
 
-              <p className="mt-5 border-t border-emerald-950/10 pt-4 text-xs leading-relaxed text-emerald-950/45">
+              <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-ink-faint">
                 Gross value and net payout are generated columns. They are recalculated by Postgres
                 whenever a ticket is saved, so the statement cannot drift from the inputs.
               </p>
@@ -568,12 +566,12 @@ export default function Home() {
 
         {/* FOR CLERKS */}
         <section className="px-4 pb-16 sm:px-6 sm:pb-20">
-          <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-emerald-900 text-emerald-50">
+          <div className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-line">
             <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:p-12">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">For clerks and factory offices</p>
-                <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">One dashboard for prices, queues and tickets.</h2>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-emerald-100/70">
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">For clerks and factory offices</p>
+                <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">One dashboard for prices, queues and tickets.</h2>
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">
                   Update a mill gate price, change its queue status, then enter the weighbridge ticket
                   once. The farmer sees the result immediately, with the arithmetic already done.
                 </p>
@@ -581,13 +579,13 @@ export default function Home() {
                 <div className="mt-7 flex flex-wrap gap-3">
                   <Link
                     href="/admin"
-                    className="inline-flex items-center gap-2 rounded-full bg-amber-300 px-5 py-2.5 text-sm font-semibold text-emerald-950 transition hover:bg-amber-200"
+                    className="inline-flex items-center gap-2 rounded-md bg-inverse px-5 py-2.5 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover"
                   >
                     Clerk dashboard <Arrow />
                   </Link>
                   <a
                     href="#faq"
-                    className="inline-flex items-center gap-2 rounded-full border border-emerald-100/25 px-5 py-2.5 text-sm font-semibold text-emerald-50 hover:bg-emerald-800"
+                    className="inline-flex items-center gap-2 rounded-md border border-line-strong px-5 py-2.5 text-sm font-medium text-ink hover:border-ink"
                   >
                     Read the questions
                   </a>
@@ -600,8 +598,8 @@ export default function Home() {
                   'Weighbridge entry with generated deductions',
                   'Bookings and truck plates visible to both sides',
                 ].map((item) => (
-                  <li key={item} className="flex items-start gap-3 rounded-xl bg-emerald-950/30 p-3.5 text-sm text-emerald-50/85">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-300 text-emerald-950">
+                  <li key={item} className="flex items-start gap-3 rounded-xl border border-line p-3.5 text-sm text-ink-muted">
+                    <span className="mt-0.5 text-ink-soft">
                       <Check />
                     </span>
                     {item}
@@ -613,23 +611,23 @@ export default function Home() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="scroll-mt-24 border-t border-emerald-950/10">
+        <section id="faq" className="scroll-mt-24 border-t border-line">
           <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Straight answers</p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Questions farmers ask first.</h2>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">Straight answers</p>
+            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Questions farmers ask first.</h2>
 
             <div className="mt-8 space-y-3">
               {FAQS.map((faq) => (
-                <details key={faq.q} className="group rounded-2xl border border-emerald-950/10 bg-white p-5 open:shadow-sm">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <details key={faq.q} className="group rounded-2xl border border-line bg-surface p-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
                     {faq.q}
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-950/15 text-emerald-800 transition group-open:rotate-45">
+                    <span className="shrink-0 text-ink-soft transition group-open:rotate-45">
                       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
                         <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                       </svg>
                     </span>
                   </summary>
-                  <p className="mt-3 pr-8 text-sm leading-relaxed text-emerald-950/60">{faq.a}</p>
+                  <p className="mt-3 pr-8 text-sm leading-relaxed text-ink-muted">{faq.a}</p>
                 </details>
               ))}
             </div>
@@ -638,27 +636,27 @@ export default function Home() {
 
         {/* FINAL CTA */}
         <section className="px-4 pb-20 sm:px-6">
-          <div className="mx-auto max-w-6xl rounded-[2rem] border border-emerald-950/10 bg-white p-8 text-center shadow-sm sm:p-12">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <div className="mx-auto max-w-6xl rounded-2xl border border-line p-8 text-center sm:p-12">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-subtle text-subtle-ink">
               <Sprout />
             </div>
-            <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-medium tracking-tight sm:text-4xl">
               Better prices start with better information.
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-emerald-950/60">
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
               Sign in with your M-Pesa number, compare the mills, and keep the paperwork where you
               can see it.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
                 href="/portal"
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-900"
+                className="inline-flex items-center gap-2 rounded-md bg-inverse px-6 py-3 text-sm font-medium text-inverse-ink hover:bg-inverse-hover"
               >
                 Enter the farmer portal <Arrow />
               </Link>
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 px-6 py-3 text-sm font-semibold text-emerald-900 hover:bg-stone-50"
+                className="inline-flex items-center gap-2 rounded-md border border-line-strong px-6 py-3 text-sm font-medium text-ink hover:border-ink"
               >
                 I am a clerk
               </Link>
@@ -667,40 +665,41 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-emerald-950/10 bg-white/40">
+      <footer className="border-t border-line">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-800 text-amber-200">
-                <Sprout />
-              </span>
-              <span className="text-sm font-semibold">MiwaConnect Kenya</span>
-            </div>
-            <p className="mt-3 max-w-xs text-xs leading-relaxed text-emerald-950/50">
+            <Image
+              src="/logo.webp"
+              alt="MiwaConnect Kenya"
+              width={1024}
+              height={1024}
+              className="h-auto w-48 rounded-full"
+            />
+            <p className="mt-4 max-w-xs text-xs leading-relaxed text-ink-soft">
               A clearer view of cane prices, factory bookings and weighbridge payouts for Kenyan
               growers and the clerks who serve them.
             </p>
           </div>
 
           <div className="text-xs">
-            <p className="font-semibold uppercase tracking-wider text-emerald-950/40">Explore</p>
-            <ul className="mt-3 space-y-2 text-emerald-950/60">
-              <li><a href="#prices" className="hover:text-emerald-900">Gate prices</a></li>
-              <li><a href="#how" className="hover:text-emerald-900">How it works</a></li>
-              <li><a href="#deductions" className="hover:text-emerald-900">Payout calculations</a></li>
-              <li><Link href="/portal" className="hover:text-emerald-900">Farmer portal</Link></li>
-              <li><Link href="/admin" className="hover:text-emerald-900">Clerk dashboard</Link></li>
+            <p className="font-medium uppercase tracking-wider text-ink-faint">Explore</p>
+            <ul className="mt-3 space-y-2 text-ink-muted">
+              <li><a href="#prices" className="hover:text-ink">Gate prices</a></li>
+              <li><a href="#how" className="hover:text-ink">How it works</a></li>
+              <li><a href="#deductions" className="hover:text-ink">Payout calculations</a></li>
+              <li><Link href="/portal" className="hover:text-ink">Farmer portal</Link></li>
+              <li><Link href="/admin" className="hover:text-ink">Clerk dashboard</Link></li>
             </ul>
           </div>
 
-          <div className="text-xs leading-relaxed text-emerald-950/50">
-            <p className="font-semibold uppercase tracking-wider text-emerald-950/40">A note on prices</p>
+          <div className="text-xs leading-relaxed text-ink-soft">
+            <p className="font-medium uppercase tracking-wider text-ink-faint">A note on prices</p>
             <p className="mt-3">
               Prices shown here are indicative and maintained by factory clerks. They can differ from
               Kenya Sugar Board notices or your contract. Confirm the final rate with your factory
               before delivery.
             </p>
-            <p className="mt-4 text-emerald-950/35">© MiwaConnect Kenya</p>
+            <p className="mt-4 text-ink-faint">© MiwaConnect Kenya</p>
           </div>
         </div>
       </footer>

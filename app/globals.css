@@ -40,6 +40,30 @@
   --inverse-muted: #3f6352;
 }
 
+/* Photo band behind the name: the strip slides by half its width (it is drawn
+   twice) so the loop has no seam, while each tile breathes in and out. */
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes photo-drift {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(1.05);
+  }
+  45%,
+  55% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Applied for one moment by the theme toggle so the palette fades instead of
    snapping. Removed afterwards so normal interactions stay snappy. */
 html.theme-transition,
