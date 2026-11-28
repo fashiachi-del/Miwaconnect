@@ -230,15 +230,15 @@ export default function Home() {
       </a>
 
       <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5">
             <Image
               src="/logo.webp"
               alt="MiwaConnect"
               width={1024}
               height={1024}
               preload
-              className="h-14 w-14 rounded-full"
+              className="h-10 w-10 rounded-full sm:h-14 sm:w-14"
             />
             <span className="leading-tight">
               <span className="block text-sm font-medium tracking-tight">MiwaConnect</span>
@@ -246,14 +246,14 @@ export default function Home() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm text-ink-muted md:flex">
+          <nav className="hidden items-center gap-7 text-sm text-ink-muted lg:flex">
             <a href="#prices" className="hover:text-ink">Gate prices</a>
             <a href="#how" className="hover:text-ink">How it works</a>
             <a href="#deductions" className="hover:text-ink">Payouts</a>
             <a href="#faq" className="hover:text-ink">Questions</a>
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <Link
               href="/admin"
               className="hidden text-sm text-ink-muted hover:text-ink sm:inline-flex"
@@ -263,9 +263,13 @@ export default function Home() {
             <ThemeToggle />
             <Link
               href="/portal"
-              className="inline-flex items-center gap-2 rounded-md bg-inverse px-4 py-2 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover"
+              className="inline-flex items-center gap-2 rounded-md bg-inverse px-3 py-2 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover sm:px-4"
             >
-              Farmer portal <Arrow />
+              <span className="sm:hidden">Portal</span>
+              <span className="hidden sm:inline">Farmer portal</span>
+              <span className="hidden sm:inline-flex">
+                <Arrow />
+              </span>
             </Link>
           </div>
         </div>
@@ -273,18 +277,24 @@ export default function Home() {
 
       <main id="main">
         {/* NAME + WHAT IT IS, OVER THE PHOTO BAND */}
-        <section className="relative isolate flex min-h-[520px] items-center overflow-hidden border-b border-line bg-surface sm:min-h-[600px] lg:min-h-[660px]">
+        <section className="relative isolate flex min-h-[540px] items-center overflow-hidden border-b border-line bg-surface sm:min-h-[620px] lg:min-h-[680px]">
           <PhotoCarousel />
           {/* Fades the photographs out from the top left so the words stay readable, never below 50%. */}
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-linear-to-br from-surface via-surface/88 to-surface/50"
           />
-          <div className="relative mx-auto w-full max-w-6xl px-4 py-24 text-center sm:px-6 sm:py-28">
-            <h1 className="mx-auto max-w-3xl text-5xl font-medium leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+          <div className="relative mx-auto w-full max-w-5xl px-5 py-20 text-center sm:px-6 sm:py-24 lg:py-28">
+            <h1 className="mx-auto text-[clamp(2.9rem,11.5vw,6.75rem)] font-medium leading-[0.98] tracking-tight">
               MiwaConnect
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
+            {/* Motto: small caps between two rules, so it reads as a statement rather than a subtitle. */}
+            <p className="mx-auto mt-4 flex items-center justify-center gap-3 text-[0.7rem] font-medium uppercase leading-relaxed tracking-[0.16em] text-ink sm:mt-5 sm:text-[0.95rem] sm:tracking-[0.26em]">
+              <span aria-hidden="true" className="hidden h-px w-10 shrink-0 bg-ink-faint sm:block lg:w-14" />
+              <span className="text-balance">Bridging Farmers to Sugarcane Factories</span>
+              <span aria-hidden="true" className="hidden h-px w-10 shrink-0 bg-ink-faint sm:block lg:w-14" />
+            </p>
+            <p className="mx-auto mt-6 max-w-[38rem] text-pretty text-[1.0625rem] leading-relaxed text-ink-muted sm:mt-8 sm:text-xl">
               A farmer-facing digital platform that registers independent (“private”), contracted sugarcane
               growers across Bungoma, Kakamega, Busia and Kisumu.
             </p>
@@ -311,13 +321,13 @@ export default function Home() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="/portal"
-                  className="inline-flex items-center gap-2 rounded-md bg-inverse px-6 py-3 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-inverse px-6 py-3 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover sm:w-auto"
                 >
                   Check gate prices <Arrow />
                 </Link>
                 <a
                   href="#deductions"
-                  className="inline-flex items-center gap-2 rounded-md border border-line-strong px-6 py-3 text-sm font-medium text-ink transition hover:border-ink"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-line-strong px-6 py-3 text-sm font-medium text-ink transition hover:border-ink sm:w-auto"
                 >
                   See how payouts work
                 </a>
@@ -530,7 +540,7 @@ export default function Home() {
             </div>
 
             <div className="rounded-2xl border border-line bg-surface p-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <p className="text-xs font-medium uppercase tracking-wider text-ink-soft">
                   How the net is built
                 </p>

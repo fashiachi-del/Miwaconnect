@@ -17,7 +17,8 @@ const photos: Photo[] = [
   { name: 'factory_cane' },
 ];
 
-const TILE = 'w-[52vw] sm:w-[40vw] lg:w-[30vw]';
+// Tiles widen on phones so a single photograph still reads at that size.
+const TILE = 'w-[68vw] sm:w-[42vw] lg:w-[30vw]';
 
 export default function PhotoCarousel() {
   // The strip is drawn twice so translating it by half its width loops seamlessly.
@@ -35,7 +36,7 @@ export default function PhotoCarousel() {
               src={`/images/${photo.name}.avif`}
               alt=""
               fill
-              sizes="(max-width: 640px) 52vw, (max-width: 1024px) 40vw, 30vw"
+              sizes="(max-width: 640px) 68vw, (max-width: 1024px) 42vw, 30vw"
               className="animate-[photo-drift_20s_ease-in-out_infinite] object-cover motion-reduce:animate-none"
               style={{
                 objectPosition:
