@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { getAdminData, updateFactoryPrice } from '@/lib/actions';
 import WeighbridgeForm from '@/components/WeighbridgeForm';
+import PendingButton from '@/components/PendingButton';
 
 // Shared shells so the clerk dashboard matches the farmer-facing pages.
 const CARD_CLASS = 'rounded-2xl border border-line bg-surface p-5';
@@ -106,9 +107,9 @@ async function AdminDashboard({
                   <option value="Medium">Medium queue</option>
                   <option value="High">High queue</option>
                 </select>
-                <button type="submit" className={PRIMARY_BUTTON}>
+                <PendingButton pendingLabel="Updating…" className={PRIMARY_BUTTON}>
                   Save
-                </button>
+                </PendingButton>
               </form>
             ))}
           </div>

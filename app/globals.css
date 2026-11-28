@@ -51,6 +51,42 @@
   }
 }
 
+/* Loader: three dots type in sequence, followed by a caret that blinks like a
+   text cursor. Used wherever the app is waiting on the database. */
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes typing-caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Skeletons: a pale block with one soft highlight sweeping across it. */
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @keyframes photo-drift {
   0%,
   100% {

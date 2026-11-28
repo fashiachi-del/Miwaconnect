@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getAppData } from '@/lib/actions';
 import FarmerPortal from '@/components/FarmerPortal';
+import { PortalSkeleton } from '@/components/Skeleton';
 
 export const metadata: Metadata = {
   title: 'Farmer Portal — MiwaConnect Kenya',
@@ -27,13 +28,7 @@ export default function PortalPage({
   searchParams: Promise<{ phone?: string; mode?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-background">
-          <p className="text-sm text-ink-muted">Loading MiwaConnect…</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<PortalSkeleton />}>
       <Portal searchParams={searchParams} />
     </Suspense>
   );

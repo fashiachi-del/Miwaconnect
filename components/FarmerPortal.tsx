@@ -9,6 +9,7 @@ import {
   updateFarmerBankDetails,
 } from '@/lib/actions';
 import type { AppData, Factory } from '@/lib/types';
+import PendingButton from './PendingButton';
 
 const DISTANCE_BANDS = ['0-15 km', '16-30 km', '31+ km'] as const;
 type DistanceBand = (typeof DISTANCE_BANDS)[number];
@@ -235,9 +236,12 @@ export default function FarmerPortal({
                 </div>
               </fieldset>
               {authError && <p className={`${NOTICE_CLASS} sm:col-span-2`}>{authError}</p>}
-              <button type="submit" className={`${PRIMARY_BUTTON} sm:col-span-2`}>
+              <PendingButton
+                pendingLabel="Checking your number…"
+                className={`${PRIMARY_BUTTON} sm:col-span-2`}
+              >
                 Continue &amp; get farmer ID
-              </button>
+              </PendingButton>
             </form>
           </section>
         ) : (
@@ -427,9 +431,9 @@ export default function FarmerPortal({
                   >
                     Cancel
                   </button>
-                  <button type="submit" className={`${PRIMARY_BUTTON} flex-1`}>
+                  <PendingButton pendingLabel="Sending booking…" className={`${PRIMARY_BUTTON} flex-1`}>
                     Confirm booking
-                  </button>
+                  </PendingButton>
                 </div>
               </form>
             </div>
@@ -616,9 +620,12 @@ export default function FarmerPortal({
                     ? `Saved: ${farmer.bank_name} • account ending ${bankLast4}`
                     : 'No bank account saved yet.'}
                 </span>
-                <button type="submit" className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
+                <PendingButton
+                  pendingLabel="Saving bank details…"
+                  className={`${PRIMARY_BUTTON} w-full sm:w-auto`}
+                >
                   Save bank details
-                </button>
+                </PendingButton>
               </div>
             </form>
           </section>

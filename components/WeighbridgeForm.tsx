@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { logWeighbridgeAndPayout } from '@/lib/actions';
+import PendingButton from './PendingButton';
 import type { AdminBooking } from '@/lib/types';
 
 const FIELD_CLASS =
@@ -124,12 +125,12 @@ export default function WeighbridgeForm({ bookings }: { bookings: AdminBooking[]
         placeholder="Cess / levy (KES)"
         className={FIELD_CLASS}
       />
-      <button
-        type="submit"
-        className="rounded-md bg-inverse px-4 py-2.5 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover sm:col-span-3"
+      <PendingButton
+        pendingLabel="Recording ticket…"
+        className="rounded-md bg-inverse px-4 py-2.5 text-sm font-medium text-inverse-ink hover:bg-inverse-hover sm:col-span-3"
       >
         Record weighbridge ticket &amp; publish farmer statement
-      </button>
+      </PendingButton>
     </form>
   );
 }
