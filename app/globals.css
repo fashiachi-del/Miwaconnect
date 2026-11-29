@@ -17,27 +17,27 @@
   --subtle-ink: #40403a;
   --inverse: #171717;
   --inverse-hover: #404040;
-  --inverse-ink: #ffffff;
+  --inverse-ink: #f2efe6;
   --inverse-muted: #a3a3a3;
 }
 
 .dark {
-  --background: #04100a;
-  --foreground: #edf5ee;
+  --background: #0c2216;
+  --foreground: #e9f3ec;
 
-  --surface: #07170f;
-  --ink: #edf5ee;
-  --ink-muted: #b6c9bd;
-  --ink-soft: #8fa79a;
-  --ink-faint: #6b8779;
-  --line: #1c3327;
-  --line-strong: #2b4a39;
-  --subtle: #0e2418;
-  --subtle-ink: #cfe2d6;
-  --inverse: #d7efdf;
-  --inverse-hover: #bfe2ca;
-  --inverse-ink: #04100a;
-  --inverse-muted: #3f6352;
+  --surface: #112b1d;
+  --ink: #e9f3ec;
+  --ink-muted: #b9ccbe;
+  --ink-soft: #94ab9d;
+  --ink-faint: #728b7c;
+  --line: #264330;
+  --line-strong: #375841;
+  --subtle: #173322;
+  --subtle-ink: #d5e7da;
+  --inverse: #d9f0e1;
+  --inverse-hover: #c4e6cd;
+  --inverse-ink: #0a1d13;
+  --inverse-muted: #4d7864;
 }
 
 /* Photo band behind the name: the strip slides by half its width (it is drawn
@@ -98,6 +98,56 @@
     opacity: 1;
     transform: scale(1);
   }
+}
+
+/* Scroll reveal: landing-page blocks below the hero start slightly low and
+   transparent, then lift into place as they enter the viewport. ScrollReveal
+   flips data-revealed; nothing here runs until JavaScript is ready. */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+[data-reveal][data-revealed='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Readers who ask for less motion get the finished page straight away. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Without scripting the observer never mounts, so never hide the content. */
+@media (scripting: none) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Dashboard columns scroll independently on large screens. A thin scrollbar
+   keeps the rail visible without stealing width from the cards. */
+.scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.scroll-area::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-area::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--line-strong);
 }
 
 /* Applied for one moment by the theme toggle so the palette fades instead of

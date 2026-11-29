@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getAppData } from '@/lib/actions';
 import PhotoCarousel from '@/components/PhotoCarousel';
+import ScrollReveal from '@/components/ScrollReveal';
 import ThemeToggle from '@/components/ThemeToggle';
 import type { Factory } from '@/lib/types';
 
@@ -181,7 +182,7 @@ function PriceSkeleton() {
 const STEPS = [
   {
     title: 'Register with your M-Pesa number',
-    body: 'No password, no app. You get a farmer ID such as F-0001 the moment you sign up.',
+    body: 'No app to install. You get a farmer ID such as F-0001 the moment you sign up.',
     icon: <Sprout />,
   },
   {
@@ -208,7 +209,7 @@ const FAQS = [
   },
   {
     q: 'Do I need a smartphone or an app?',
-    a: 'You only need a browser. The portal is built to work on a basic phone, and nothing is installed. Your M-Pesa phone number is your login.',
+    a: 'You only need a browser. The portal is built to work on a basic phone, and nothing is installed. Your M-Pesa number and a password you choose are the login.',
   },
   {
     q: 'How is my net payout calculated?',
@@ -295,6 +296,8 @@ export default function Home() {
       </header>
 
       <main id="main">
+        <ScrollReveal />
+
         {/* NAME + WHAT IT IS, OVER THE PHOTO BAND */}
         <section className="relative isolate flex min-h-[540px] items-center overflow-hidden border-b border-line bg-surface sm:min-h-[620px] lg:min-h-[680px]">
           <PhotoCarousel />
@@ -319,13 +322,13 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:mt-10 sm:flex-row sm:gap-4">
               <Link
-                href="/portal#farmer-signin"
+                href="/login"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-inverse px-10 py-4 text-base font-semibold tracking-tight text-inverse-ink transition hover:bg-inverse-hover sm:w-auto sm:min-w-44"
               >
                 Login
               </Link>
               <Link
-                href="/portal?mode=register#farmer-signin"
+                href="/register"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-line-strong bg-surface/80 px-10 py-4 text-base font-semibold tracking-tight text-ink backdrop-blur transition hover:border-ink sm:w-auto sm:min-w-44"
               >
                 Register
@@ -336,7 +339,10 @@ export default function Home() {
 
         {/* HERO */}
         <section>
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20">
+          <div
+            data-reveal
+            className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24 lg:pt-20"
+          >
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
                 Built for Kenyan cane growers
@@ -455,7 +461,10 @@ export default function Home() {
 
         {/* STATS */}
         <section className="border-y border-line">
-          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 px-4 py-8 sm:px-6 lg:grid-cols-4">
+          <div
+            data-reveal
+            className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 px-4 py-8 sm:px-6 lg:grid-cols-4"
+          >
             {[
               { value: '10', label: 'sugar factories compared' },
               { value: '3', label: 'transport distance bands' },
@@ -472,7 +481,7 @@ export default function Home() {
 
         {/* LIVE PRICES */}
         <section id="prices" className="scroll-mt-24">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <div data-reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">Today at the gate</p>
@@ -505,7 +514,7 @@ export default function Home() {
 
         {/* HOW IT WORKS */}
         <section id="how" className="scroll-mt-24 border-y border-line">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <div data-reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="max-w-2xl">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">From shamba to payout</p>
               <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Four steps, no paperwork shuffle.</h2>
@@ -536,7 +545,7 @@ export default function Home() {
 
         {/* FIELD NOTE — the one rule the product is built around */}
         <section className="border-y border-line">
-          <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
+          <div data-reveal className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
               The rule we build around
             </p>
@@ -552,7 +561,10 @@ export default function Home() {
 
         {/* DEDUCTIONS */}
         <section id="deductions" className="scroll-mt-24">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
+          <div
+            data-reveal
+            className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2"
+          >
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">No mystery arithmetic</p>
               <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
@@ -625,7 +637,7 @@ export default function Home() {
 
         {/* FOR CLERKS */}
         <section className="px-4 pb-16 sm:px-6 sm:pb-20">
-          <div className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-line">
+          <div data-reveal className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-line">
             <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:p-12">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">For clerks and factory offices</p>
@@ -671,7 +683,7 @@ export default function Home() {
 
         {/* FAQ */}
         <section id="faq" className="scroll-mt-24 border-t border-line">
-          <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
+          <div data-reveal className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">Straight answers</p>
             <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Questions farmers ask first.</h2>
 
@@ -695,7 +707,10 @@ export default function Home() {
 
         {/* FINAL CTA */}
         <section className="px-4 pb-20 sm:px-6">
-          <div className="mx-auto max-w-6xl rounded-2xl border border-line p-8 text-center sm:p-12">
+          <div
+            data-reveal
+            className="mx-auto max-w-6xl rounded-2xl border border-line p-8 text-center sm:p-12"
+          >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-subtle text-subtle-ink">
               <Sprout />
             </div>
