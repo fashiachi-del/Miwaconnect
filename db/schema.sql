@@ -36,6 +36,14 @@ CREATE TABLE IF NOT EXISTS farmers (
   bank_branch       TEXT,
   bank_account_name TEXT,
   bank_account_number TEXT,
+  -- bcrypt hash (salt rounds 10). NULL only for accounts created before
+  -- passwords existed — those must re-register to log in.
+  password_hash     TEXT,
+  -- Farm location shared from the browser during registration.
+  latitude          NUMERIC(9,6),
+  longitude         NUMERIC(9,6),
+  location_accuracy_m NUMERIC(8,2),
+  alerts_opt_in     BOOLEAN NOT NULL DEFAULT FALSE,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -44,6 +52,11 @@ ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_name TEXT;
 ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_branch TEXT;
 ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_account_name TEXT;
 ALTER TABLE farmers ADD COLUMN IF NOT EXISTS bank_account_number TEXT;
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS latitude NUMERIC(9,6);
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS longitude NUMERIC(9,6);
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS location_accuracy_m NUMERIC(8,2);
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS alerts_opt_in BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Booking IDs are auto-assigned as BK-0001, BK-0002, ...
 CREATE SEQUENCE IF NOT EXISTS booking_id_seq;
@@ -60,8 +73,15 @@ CREATE TABLE IF NOT EXISTS harvest_bookings (
   use_factory_transport BOOLEAN NOT NULL DEFAULT TRUE,
   status                TEXT NOT NULL DEFAULT 'Pending Confirmation',
   factory_truck_plate   TEXT,
+  -- Set by the booking form so a double submit cannot create two bookings.
+  idempotency_key       TEXT,
   created_at            TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE harvest_bookings ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS harvest_bookings_idem_idx
+  ON harvest_bookings (idempotency_key);
 
 CREATE INDEX IF NOT EXISTS harvest_bookings_farmer_idx
   ON harvest_bookings (farmer_id, created_at DESC);

@@ -2,15 +2,22 @@
 
 import { neon } from '@neondatabase/serverless';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import type {
   AdminBooking,
   AdminData,
   AppData,
+  AuthState,
   Factory,
   Farmer,
   HarvestBooking,
   PayoutRow,
 } from '@/lib/types';
+import { normalizeKenyanPhone } from '@/lib/phone';
+import { hashPassword, passwordProblem, verifyPassword } from '@/lib/password';
+import { checkRateLimit, resetRateLimit } from '@/lib/rate-limit';
+import { clearFarmerSession, getFarmerPhone, setFarmerSession } from '@/lib/session';
 
 type NeonSql = ReturnType<typeof neon>;
 
@@ -34,6 +41,40 @@ function db(): NeonSql {
 const sql = ((strings: TemplateStringsArray, ...values: unknown[]) =>
   db()(strings, ...values)) as NeonSql;
 
+// The tagged-template wrapper above has no .query method of its own, so plain
+// SQL strings (where a column list is interpolated) go through the raw client.
+async function queryRows<T>(text: string, params: unknown[] = []): Promise<T[]> {
+  return (await db().query(text, params)) as T[];
+}
+
+// Columns safe to send to the browser. password_hash is deliberately absent.
+const FARMER_COLUMNS = `farmer_id, full_name, phone_number, county_ward, plot_size_acres,
+  contract_status, bank_name, bank_branch, bank_account_name, bank_account_number,
+  latitude, longitude, location_accuracy_m, alerts_opt_in, created_at`;
+
+async function clientIp(): Promise<string> {
+  const requestHeaders = await headers();
+  const forwarded = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || requestHeaders.get('x-real-ip') || 'unknown';
+}
+
+function tooManyAttempts(seconds: number): AuthState {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return {
+    error: `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+  };
+}
+
+/** The logged-in farmer, resolved from the session cookie rather than a form field. */
+async function sessionFarmerId(): Promise<string | null> {
+  const phone = await getFarmerPhone();
+  if (!phone) return null;
+  const rows = (await sql`
+    SELECT farmer_id FROM farmers WHERE phone_number = ${phone} LIMIT 1
+  `) as { farmer_id: string }[];
+  return rows[0]?.farmer_id ?? null;
+}
+
 export async function getAppData(farmerPhone?: string): Promise<AppData> {
   const factories = (await sql`
     SELECT * FROM factories ORDER BY price_per_tonne_kes DESC
@@ -44,14 +85,17 @@ export async function getAppData(farmerPhone?: string): Promise<AppData> {
   let payouts: PayoutRow[] = [];
 
   if (farmerPhone) {
-    const fRes = (await sql`
-      SELECT * FROM farmers WHERE phone_number = ${farmerPhone} LIMIT 1
-    `) as Farmer[];
+    const fRes = await queryRows<Farmer>(
+      `SELECT ${FARMER_COLUMNS} FROM farmers WHERE phone_number = $1 LIMIT 1`,
+      [farmerPhone],
+    );
 
     if (fRes.length > 0) {
       farmer = fRes[0];
       bookings = (await sql`
-        SELECT b.*, f.factory_name
+        SELECT b.booking_id, b.farmer_id, b.factory_id, b.est_tonnage, b.harvest_date,
+               b.distance_band, b.need_cutters, b.use_factory_transport, b.status,
+               b.factory_truck_plate, b.created_at, f.factory_name
         FROM harvest_bookings b
         JOIN factories f ON b.factory_id = f.factory_id
         WHERE b.farmer_id = ${farmer.farmer_id}
@@ -72,66 +116,208 @@ export async function getAppData(farmerPhone?: string): Promise<AppData> {
   return { factories, farmer, bookings, payouts };
 }
 
-export async function registerOrLoginFarmer(
+const PHONE_EXAMPLE = '0712 345 678';
+
+function phoneError(): AuthState {
+  return { error: `Enter a valid Kenyan M-Pesa number, for example ${PHONE_EXAMPLE}.` };
+}
+
+export async function loginFarmer(
+  _previous: AuthState,
   formData: FormData,
-): Promise<{ farmer: Farmer } | { error: string }> {
-  const phone = String(formData.get('phone_number') || '').trim();
+): Promise<AuthState> {
+  const phone = normalizeKenyanPhone(String(formData.get('phone_number') || ''));
+  if (!phone) return phoneError();
+
+  const ip = await clientIp();
+  const byPhone = checkRateLimit(`login:phone:${phone}`, 5, 10 * 60 * 1000);
+  const byIp = checkRateLimit(`login:ip:${ip}`, 25, 10 * 60 * 1000);
+  if (!byPhone.allowed || !byIp.allowed) {
+    return tooManyAttempts(Math.max(byPhone.retryAfterSeconds, byIp.retryAfterSeconds));
+  }
+
+  const password = String(formData.get('password') || '');
+  if (!password) return { error: 'Enter your password.' };
+
+  const accounts = (await sql`
+    SELECT farmer_id, password_hash FROM farmers WHERE phone_number = ${phone} LIMIT 1
+  `) as { farmer_id: string; password_hash: string | null }[];
+  const account = accounts[0];
+
+  // Logging in must not silently create an account: a wrong digit would look
+  // like a successful login with an empty farm.
+  if (!account) {
+    return { error: 'No farmer account uses that number yet.', hint: 'register' };
+  }
+  // Accounts created before passwords existed claim one on their first login:
+  // they already proved ownership with the phone number, exactly as before.
+  if (!account.password_hash) {
+    const problem = passwordProblem(password);
+    if (problem) {
+      return { error: `This account needs a password. ${problem}` };
+    }
+    const firstPasswordHash = await hashPassword(password);
+    await sql`
+      UPDATE farmers SET password_hash = ${firstPasswordHash}
+      WHERE farmer_id = ${account.farmer_id}
+    `;
+    resetRateLimit(`login:phone:${phone}`);
+    await setFarmerSession(phone);
+    redirect('/portal');
+  }
+
+  const matches = await verifyPassword(password, account.password_hash);
+  if (!matches) return { error: 'That password does not match this M-Pesa number.' };
+
+  // A successful login clears the typo counter for this number.
+  resetRateLimit(`login:phone:${phone}`);
+  await setFarmerSession(phone);
+  redirect('/portal');
+}
+
+export async function registerFarmer(
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const phone = normalizeKenyanPhone(String(formData.get('phone_number') || ''));
+  if (!phone) return phoneError();
+
+  const ip = await clientIp();
+  // 10 an hour, not 5: several farmers may register from one cyber-café or
+  // shared phone hotspot on the same IP.
+  const byIp = checkRateLimit(`register:ip:${ip}`, 10, 60 * 60 * 1000);
+  if (!byIp.allowed) return tooManyAttempts(byIp.retryAfterSeconds);
+
+  const password = String(formData.get('password') || '');
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem };
+  if (password !== String(formData.get('confirm_password') || '')) {
+    return { error: 'The two passwords do not match.' };
+  }
+
   const fullName = String(formData.get('full_name') || '').trim();
+  if (fullName.length < 3) {
+    return { error: 'Enter your full name as it appears on your ID.' };
+  }
+
   const countyWard = String(formData.get('county_ward') || '').trim();
+  if (!countyWard) {
+    return { error: 'Enter the county and ward where your cane plot is.' };
+  }
+
   const plotAcres = Number(formData.get('plot_size_acres') || 0);
-  const contractStatus = String(
-    formData.get('contract_status') || 'Private / Independent',
-  );
-
-  if (!phone) {
-    return { error: 'Enter your M-Pesa phone number.' };
+  if (!Number.isFinite(plotAcres) || plotAcres <= 0) {
+    return { error: 'Enter your cane plot size in acres, for example 2.5.' };
   }
 
-  const existing = (await sql`
-    SELECT * FROM farmers WHERE phone_number = ${phone} LIMIT 1
-  `) as Farmer[];
-
-  if (existing.length > 0) {
-    // A returning farmer may have typed bank details before logging in.
-    const bankName = String(formData.get('bank_name') || '').trim();
-    if (!bankName) return { farmer: existing[0] };
-
-    const updated = (await sql`
-      UPDATE farmers
-      SET bank_name = ${bankName},
-          bank_branch = ${String(formData.get('bank_branch') || '').trim() || null},
-          bank_account_name = ${String(formData.get('bank_account_name') || '').trim() || null},
-          bank_account_number = ${String(formData.get('bank_account_number') || '').trim() || null}
-      WHERE farmer_id = ${existing[0].farmer_id}
-      RETURNING *
-    `) as Farmer[];
-    revalidatePath('/portal');
-    return { farmer: updated[0] };
-  }
-
-  if (!fullName) {
-    return { error: 'Full name is required to create a new farmer account.' };
-  }
+  // Anything other than the contracted option is treated as private cane, so a
+  // tampered form cannot invent a contract status.
+  const contractStatus =
+    String(formData.get('contract_status') || '') === 'Contracted'
+      ? 'Contracted'
+      : 'Private / Independent';
 
   const bankName = String(formData.get('bank_name') || '').trim();
   const bankBranch = String(formData.get('bank_branch') || '').trim();
   const bankAccountName = String(formData.get('bank_account_name') || '').trim();
   const bankAccountNumber = String(formData.get('bank_account_number') || '').trim();
 
+  if (bankName && !bankAccountNumber) {
+    return {
+      error: 'Add the account number for that bank, or leave the payout section empty for now.',
+    };
+  }
+
+  // Farm coordinates are optional: the browser only sends them if the farmer
+  // accepts the location prompt. Anything out of range is discarded.
+  const latRaw = String(formData.get('latitude') || '').trim();
+  const lngRaw = String(formData.get('longitude') || '').trim();
+  const latValue = Number(latRaw);
+  const lngValue = Number(lngRaw);
+  const hasCoordinates =
+    latRaw !== '' &&
+    lngRaw !== '' &&
+    Number.isFinite(latValue) &&
+    Number.isFinite(lngValue) &&
+    Math.abs(latValue) <= 90 &&
+    Math.abs(lngValue) <= 180;
+  const accuracyValue = Number(formData.get('location_accuracy_m'));
+  const accuracy = hasCoordinates && Number.isFinite(accuracyValue) && accuracyValue > 0
+    ? Math.min(accuracyValue, 100_000)
+    : null;
+
+  const alertsOptIn = formData.get('alerts_opt_in') === 'on';
+  const passwordHash = await hashPassword(password);
+
+  const existing = (await sql`
+    SELECT farmer_id FROM farmers WHERE phone_number = ${phone} LIMIT 1
+  `) as { farmer_id: string }[];
+
+  if (existing.length > 0) {
+    return {
+      error: 'That number already has a farmer account.',
+      hint: 'login',
+    };
+  }
+
+  // ON CONFLICT keeps a double submit from creating two accounts even if the
+  // pre-check above raced with another request.
   const inserted = (await sql`
     INSERT INTO farmers (full_name, phone_number, county_ward, plot_size_acres, contract_status,
-                         bank_name, bank_branch, bank_account_name, bank_account_number)
+                         bank_name, bank_branch, bank_account_name, bank_account_number,
+                         password_hash, latitude, longitude, location_accuracy_m, alerts_opt_in)
     VALUES (${fullName}, ${phone}, ${countyWard}, ${plotAcres}, ${contractStatus},
-            ${bankName || null}, ${bankBranch || null}, ${bankAccountName || null}, ${bankAccountNumber || null})
-    RETURNING *
-  `) as Farmer[];
+            ${bankName || null}, ${bankBranch || null}, ${bankAccountName || null},
+            ${bankAccountNumber || null}, ${passwordHash},
+            ${hasCoordinates ? latValue : null}, ${hasCoordinates ? lngValue : null},
+            ${accuracy}, ${alertsOptIn})
+    ON CONFLICT (phone_number) DO NOTHING
+    RETURNING farmer_id
+  `) as { farmer_id: string }[];
 
+  if (inserted.length === 0) {
+    return { error: 'That number already has a farmer account.', hint: 'login' };
+  }
+
+  await setFarmerSession(phone);
+  redirect('/portal');
+}
+
+export async function logoutFarmer(): Promise<void> {
+  await clearFarmerSession();
+  redirect('/');
+}
+
+export async function updateFarmerProfile(formData: FormData): Promise<void> {
+  const farmerId = await sessionFarmerId();
+  if (!farmerId) return;
+
+  const fullName = String(formData.get('full_name') || '').trim();
+  const countyWard = String(formData.get('county_ward') || '').trim();
+  const plotAcres = Number(formData.get('plot_size_acres'));
+  if (fullName.length < 3 || !countyWard) return;
+  if (!Number.isFinite(plotAcres) || plotAcres <= 0) return;
+
+  const contractStatus =
+    String(formData.get('contract_status') || '') === 'Contracted'
+      ? 'Contracted'
+      : 'Private / Independent';
+
+  await sql`
+    UPDATE farmers
+    SET full_name = ${fullName},
+        county_ward = ${countyWard},
+        plot_size_acres = ${plotAcres},
+        contract_status = ${contractStatus}
+    WHERE farmer_id = ${farmerId}
+  `;
   revalidatePath('/portal');
-  return { farmer: inserted[0] };
 }
 
 export async function updateFarmerBankDetails(formData: FormData): Promise<void> {
-  const farmerId = String(formData.get('farmer_id') || '').trim();
+  // The farmer comes from the session, so a tampered hidden field cannot edit
+  // somebody else's payout account.
+  const farmerId = await sessionFarmerId();
   const bankName = String(formData.get('bank_name') || '').trim();
   const bankBranch = String(formData.get('bank_branch') || '').trim();
   const accountName = String(formData.get('bank_account_name') || '').trim();
@@ -140,8 +326,7 @@ export async function updateFarmerBankDetails(formData: FormData): Promise<void>
   if (!farmerId) return;
 
   await sql`
-    UPDATE farmers
-    SET bank_name = ${bankName || null},
+    UPDATE farmers SET bank_name = ${bankName || null},
         bank_branch = ${bankBranch || null},
         bank_account_name = ${accountName || null},
         bank_account_number = ${accountNumber || null}
@@ -152,16 +337,25 @@ export async function updateFarmerBankDetails(formData: FormData): Promise<void>
 }
 
 export async function createBooking(formData: FormData): Promise<void> {
-  const farmerId = String(formData.get('farmer_id'));
+  const farmerId = await sessionFarmerId();
+  if (!farmerId) return;
+
   const factoryId = String(formData.get('factory_id'));
   const estTonnage = Number(formData.get('est_tonnage'));
   const harvestDate = String(formData.get('harvest_date'));
   const distanceBand = String(formData.get('distance_band'));
   const needCutters = formData.get('need_cutters') === 'on';
+  const idempotencyKey = String(formData.get('idempotency_key') || '').trim();
 
+  if (!factoryId || !harvestDate) return;
+  if (!Number.isFinite(estTonnage) || estTonnage <= 0) return;
+
+  // The idempotency key is generated when the booking form opens. A retry or a
+  // double click reuses it, so the unique index stops a second identical row.
   await sql`
-    INSERT INTO harvest_bookings (farmer_id, factory_id, est_tonnage, harvest_date, distance_band, need_cutters, use_factory_transport)
-    VALUES (${farmerId}, ${factoryId}, ${estTonnage}, ${harvestDate}, ${distanceBand}, ${needCutters}, TRUE)
+    INSERT INTO harvest_bookings (farmer_id, factory_id, est_tonnage, harvest_date, distance_band, need_cutters, use_factory_transport, idempotency_key)
+    VALUES (${farmerId}, ${factoryId}, ${estTonnage}, ${harvestDate}, ${distanceBand}, ${needCutters}, TRUE, ${idempotencyKey || null})
+    ON CONFLICT (idempotency_key) DO NOTHING
   `;
   revalidatePath('/portal');
 }
@@ -181,9 +375,9 @@ export async function getAdminData(): Promise<AdminData> {
     ORDER BY b.created_at DESC
   `) as AdminBooking[];
 
-  const farmers = (await sql`
-    SELECT * FROM farmers ORDER BY full_name ASC
-  `) as Farmer[];
+  const farmers = await queryRows<Farmer>(
+    `SELECT ${FARMER_COLUMNS} FROM farmers ORDER BY full_name ASC`,
+  );
 
   return { factories, bookings, farmers };
 }
