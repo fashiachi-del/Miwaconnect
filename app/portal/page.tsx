@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getAppData } from '@/lib/actions';
+import { getFarmerPhone } from '@/lib/session';
 import FarmerPortal from '@/components/FarmerPortal';
 import { PortalSkeleton } from '@/components/Skeleton';
 
@@ -10,26 +11,18 @@ export const metadata: Metadata = {
     'Compare cane gate prices, book factory trucks and track weighbridge deductions.',
 };
 
-async function Portal({
-  searchParams,
-}: {
-  searchParams: Promise<{ phone?: string; mode?: string }>;
-}) {
-  const { phone, mode } = await searchParams;
-  const data = await getAppData(phone);
-  // "Register" from the landing page lands on the same form, so the mode only
-  // decides which part of it is introduced and focused.
-  return <FarmerPortal initialData={data} initialMode={mode === 'register' ? 'register' : null} />;
+async function Portal() {
+  // Only the httpOnly session opens an account; there is no ?phone= bypass now
+  // that logging in also requires a password.
+  const phone = await getFarmerPhone();
+  const data = await getAppData(phone ?? undefined);
+  return <FarmerPortal initialData={data} />;
 }
 
-export default function PortalPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ phone?: string; mode?: string }>;
-}) {
+export default function PortalPage() {
   return (
     <Suspense fallback={<PortalSkeleton />}>
-      <Portal searchParams={searchParams} />
+      <Portal />
     </Suspense>
   );
 }

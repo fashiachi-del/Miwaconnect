@@ -45,7 +45,7 @@ export function PortalSkeleton() {
     <div className="min-h-screen bg-background pb-20 text-ink" aria-busy="true">
       <span className="sr-only">Loading your farmer account…</span>
       <div className="border-b border-line bg-surface/90">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="space-y-1.5">
             <Skeleton className="h-3.5 w-36" />
             <Skeleton className="h-2.5 w-52" />
@@ -54,7 +54,7 @@ export function PortalSkeleton() {
         </div>
       </div>
       <Waiting>Opening your farmer account…</Waiting>
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <Card className="space-y-4">
           <Skeleton className="h-5 w-1/2" />
           <Skeleton className="h-3 w-full" />
@@ -113,6 +113,53 @@ export function AdminSkeleton() {
           {Array.from({ length: 3 }, (_, index) => (
             <Skeleton key={index} className="h-8 w-full" />
           ))}
+        </Card>
+      </main>
+    </div>
+  );
+}
+
+/** The login and register pages: header, brand panel, form card. */
+export function AuthSkeleton() {
+  return (
+    <div className="min-h-screen bg-background text-ink" aria-busy="true">
+      <span className="sr-only">Loading the sign-in page…</span>
+      <div className="border-b border-line bg-surface/90">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-9 rounded-full" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-3.5 w-36" />
+              <Skeleton className="h-2.5 w-48" />
+            </div>
+          </div>
+          <Skeleton className="h-9 w-24" />
+        </div>
+      </div>
+      <Waiting>Opening your account page…</Waiting>
+      <main className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[0.9fr_1fr] lg:gap-14 lg:py-16">
+        <div className="order-2 space-y-4 lg:order-1">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-4/5" />
+          <div className="space-y-3 pt-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-3 w-3/4" />
+            ))}
+          </div>
+        </div>
+        <Card className="order-1 space-y-4 lg:order-2">
+          <Skeleton className="h-8 w-3/4" />
+          <Skeleton className="h-3 w-full" />
+          <div className="space-y-3 pt-2">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="space-y-1.5">
+                <Skeleton className="h-2.5 w-24" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="h-11 w-full rounded-lg" />
         </Card>
       </main>
     </div>

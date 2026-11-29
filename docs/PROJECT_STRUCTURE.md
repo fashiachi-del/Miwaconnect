@@ -42,6 +42,7 @@ API never reads or writes the database.
 - **Next.js 16.4.6** App Router, React 19, TypeScript (strict).
 - **Tailwind CSS 4** via `@tailwindcss/turbopack` (no `tailwind.config` file).
 - **Neon serverless Postgres** over HTTP (`@neondatabase/serverless`), no ORM.
+- **bcryptjs** for password hashing (per-hash random salt, work factor 10).
 - **Cache Components + Partial Prefetching** are enabled in `next.config.ts`.
   That is why the API routes call `await connection()` instead of exporting
   `dynamic = 'force-dynamic'` (the latter is rejected in this mode).
@@ -177,15 +178,26 @@ into the price API or vice versa — that separation is deliberate.
 | `app/layout.tsx` | Root layout: loads Geist fonts as CSS variables, sets `<title>`/description, renders `children` inside `<body>`. `LayoutProps<"/">` is a Next 16 generated type. | Imports `globals.css`; wraps every page including `/admin` and API routes (API responses bypass the layout at runtime). |
 | `app/globals.css` | `@import "tailwindcss"`, defines `--background`/`--foreground`, maps font variables into Tailwind's `@theme inline`, plus a dark `prefers-color-scheme` block. | Imported only by `layout.tsx`; all utility classes in TSX depend on it. |
 | `app/page.tsx` | Server component for `/`: the public landing page. Static hero, how-it-works, payout explainer, FAQ and CTA, plus a Suspense-wrapped live price grid fed by `getAppData()`. If the DB is unreachable the grid degrades to a link instead of failing the page. | Imports `getAppData` from `actions.ts`, `Factory` from `types.ts`, `Link`; links to `/portal` and `/admin`. |
-| `app/portal/page.tsx` | Server component for `/portal`. Awaits `searchParams.phone`, calls `getAppData(phone)`, renders `<FarmerPortal initialData>`. Wrapped in `<Suspense>` because `searchParams` is async under Cache Components. Owns the portal metadata title. | Imports `getAppData` from `@/lib/actions`, `FarmerPortal`; the only entry point to the logged-in farmer UI. |
-| `components/FarmerPortal.tsx` | `'use client'` UI. Three tabs — prices, bookings, payouts — distance-band selector, transport estimate, booking modal, login/auto-register form. Calls server actions and `router.push`/`router.refresh`. Brand links back to `/`. | Imports `registerOrLoginFarmer`, `createBooking` from `actions.ts`; types from `types.ts`; `Link` to `/` and `/admin`. Redirects to `/portal?phone=...` after login. Does not talk to Neon directly. |
+| `app/portal/page.tsx` | Server component for `/portal`. Reads only the httpOnly farmer cookie session (there is no `?phone=` fallback now that login needs a password), calls `getAppData(phone)`, renders `<FarmerPortal initialData>`. Wrapped in `<Suspense>` because `cookies()` is async under Cache Components. Owns the portal metadata title. | Imports `getAppData`, `getFarmerPhone`, `normalizeKenyanPhone`, `FarmerPortal`; the only entry point to the farmer UI. |
+| `app/login/page.tsx`, `app/register/page.tsx` | Server pages for the two auth routes. Both render the shared `AuthFrame` shell and a client form (`LoginForm`/`RegisterForm`); no database access on the page itself. | Imports `AuthFrame`, `AuthForm`; each has its own `loading.tsx` using `AuthSkeleton`. |
+| `components/FarmerPortal.tsx` | `'use client'` dashboard. A fixed sidebar of five sections (prices, bookings, deductions, details, bank) that scrolls independently on large screens; a native `<select>` replaces it below `lg`. Prices render as a responsive card grid (1/2/3 columns) with distance-band and sort controls. A booking modal generates one idempotency key per open form. Guests see a login/register prompt above the grid. Calls server actions and `router.refresh`. | Imports `createBooking`, `logoutFarmer`, `updateFarmerBankDetails`, `updateFarmerProfile` from `actions.ts`; types from `types.ts`; `Link` to `/login`, `/register` and `/admin`. Does not talk to Neon directly. |
+| `components/AuthForm.tsx` | `'use client'`. `LoginForm` (phone + password) and `RegisterForm` (farm, password + confirmation, payout account, then `RegistrationExtras`), sharing the field styles and an `AuthAlert` that cross-links login/register. | Imports `loginFarmer`/`registerFarmer`, `AuthState`, `PendingButton`, `RegistrationExtras`. |
+| `components/RegistrationExtras.tsx` | `'use client'`. Optional location sharing (button calls `navigator.geolocation`, writes hidden `latitude`/`longitude`/`location_accuracy_m`) and a notifications opt-in whose checkbox requests `Notification` permission before it can be checked. Both are optional and the server re-validates coordinates. | No server imports; its hidden fields are read by `registerFarmer`. |
+| `components/AuthFrame.tsx` | Shared header/brand-panel/form-card shell for `/login` and `/register`. | Imports `ThemeToggle`; renders either form. |
+| `components/Skeleton.tsx`, `PendingButton.tsx`, `TypingDots.tsx` | Loading system: route skeletons (`PortalSkeleton`, `AdminSkeleton`, `AuthSkeleton`, `LandingSkeleton`), a submit button that swaps to a pending label, and the typing-dots indicator. | Used by `loading.tsx` files and forms. |
+| `components/ScrollReveal.tsx` | Mounted once on the landing page; reveals each `[data-reveal]` block with a fade-and-lift the first time it enters the viewport. Respects `prefers-reduced-motion` and `scripting: none`. | Reads attributes set in `app/page.tsx`; styles live in `globals.css`. |
 | `app/admin/page.tsx` | Server component for `/admin`. Compares `?pin=` with `ADMIN_PIN` (fallback `2026`), renders a PIN form or the dashboard. Dashboard has per-factory price/queue forms and the weighbridge form. | Imports `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout` from `@/lib/actions`; links back to `/`. Not wrapped in its own client component — forms post straight to server actions. |
 
 #### Server layer
 
 | File | Role | Connects to |
 | --- | --- | --- |
-| `lib/actions.ts` | `'use server'`. The only module that runs SQL. Lazy `db()` avoids requiring `DATABASE_URL` at import/build time. Exports: `getAppData`, `registerOrLoginFarmer`, `createBooking`, `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout`. Every mutation calls `revalidatePath('/')` and/or `/admin`. | Imports `neon` and `revalidatePath`; types from `types.ts`; queries tables created by `db/schema.sql`. Called by `page.tsx`, `FarmerPortal.tsx`, `admin/page.tsx`. |
+| `lib/actions.ts` | `'use server'`. The only module that runs SQL. Lazy `db()` avoids requiring `DATABASE_URL` at import/build time. Exports: `getAppData`, `loginFarmer`, `registerFarmer`, `logoutFarmer`, `updateFarmerProfile`, `updateFarmerBankDetails`, `createBooking`, `getAdminData`, `updateFactoryPrice`, `logWeighbridgeAndPayout`. Login/registration hash with bcrypt (cost 10), rate-limit by phone/IP, and never select `password_hash` for the client. Farmer-initiated writes resolve the farmer from the session cookie, not hidden fields, and `createBooking` inserts `ON CONFLICT (idempotency_key) DO NOTHING`. Every mutation calls `revalidatePath`. | Imports `neon`, `headers`, `redirect`, `revalidatePath`, the session helpers, `normalizeKenyanPhone`, `password.ts` and `rate-limit.ts`; types from `types.ts`; queries tables created by `db/schema.sql`. Called by `page.tsx`, `AuthForm.tsx`, `FarmerPortal.tsx`, `admin/page.tsx`. |
+| `lib/password.ts` | `hashPassword`/`verifyPassword` over bcryptjs with `PASSWORD_SALT_ROUNDS = 10` and an 8-character minimum. | Used only by `actions.ts`. |
+| `lib/rate-limit.ts` | Fixed-window, in-memory counter (`checkRateLimit`, `resetRateLimit`). Login: 5 failed attempts per phone / 25 per IP in 10 minutes. Registration: 10 per IP per hour. Per-process only — a restart clears it. | Used only by `actions.ts`. |
+| `lib/session.ts` | Reads, sets and clears the httpOnly `miwa_farmer` cookie holding the logged-in phone number (30 days, `sameSite: lax`). | Used by `actions.ts` and `app/portal/page.tsx`. |
+| `lib/session.ts` | Reads, sets and clears the httpOnly `miwa_farmer` cookie holding the logged-in phone number (30 days, `sameSite: lax`). | Imports `cookies()` from `next/headers`; used by `actions.ts` and `app/portal/page.tsx`. |
+| `lib/phone.ts` | `normalizeKenyanPhone()` — accepts `07…`, `254…` and `+254…` and returns `+2547…`/`+2541…`, or `null` for an invalid number. | No imports; used by `actions.ts` and the portal page. |
 | `lib/types.ts` | Shared structural types for DB rows: `Factory`, `Farmer`, `HarvestBooking`, `AdminBooking`, `PayoutRow`, `AppData`, `AdminData`. Numeric columns are typed `string \| number` because Postgres `NUMERIC` arrives as a string over the Neon HTTP driver; UI code converts with `Number()`. | Imported by `actions.ts`, `FarmerPortal.tsx`. No runtime code. |
 
 #### Database
@@ -212,7 +224,7 @@ into the price API or vice versa — that separation is deliberate.
 
 | File | Role |
 | --- | --- |
-| `package.json` | Scripts (`dev`, `build`, `build:cpanel`, `start`, `lint`, `db:setup`, `prices:test`) and the five runtime deps (`next`, `react`, `react-dom`, `@neondatabase/serverless`). |
+| `package.json` | Scripts (`dev`, `build`, `build:cpanel`, `start`, `lint`, `db:setup`, `prices:test`) and the runtime deps (`next`, `react`, `react-dom`, `@neondatabase/serverless`, `bcryptjs`). |
 | `next.config.ts` | Enables `cacheComponents`, `partialPrefetching`, `output: "standalone"` (for the cPanel bundle), and the Tailwind Turbopack rule for `*.css`. Changing cache config here affects how `page.tsx` and both routes behave. |
 | `build.js` | Runs `next build` (and installs dev dependencies if missing). Exposed as `npm run build:cpanel` for cPanel's **Run JS script** dialog, which only lists package scripts. Not used in local development. |
 | `server.js` | CommonJS entry point for cPanel/Phusion Passenger. Loads the production build, fails fast with a clear log when `.next/BUILD_ID` is missing or the port is invalid, and listens on `process.env.PORT`. Used by `npm start`; not used by `npm run dev`. |
@@ -259,11 +271,18 @@ Notes:
 
 - The landing page at `/` links here; `/portal` is the only page that loads a
   farmer session.
-- With no `?phone`, only `factories` is fetched; `farmer` is `null` and the login
-  form renders.
-- Login is auto-register: `registerOrLoginFarmer` looks up the phone, returns the
-  existing farmer, or inserts a new one (`F-0001`, …). On success the client
-  navigates to `/portal?phone=...`, which re-runs `getAppData` on the server.
+- With no session cookie, only `factories` is fetched; `farmer` is `null`, and
+  guests see a login/register prompt above the price list.
+- `/login` and `/register` are separate pages. Registration validates the
+  Kenyan number and an 8+ character password (bcrypt, cost 10), stores optional
+  farm coordinates and alert opt-in, then sets the `miwa_farmer` cookie and
+  `redirect('/portal')`. Login verifies the password, errors instead of creating
+  an account, and lets a pre-password account claim a password on first login.
+- Login is throttled to 5 failed attempts per phone (25 per IP) in ten minutes;
+  registration to 10 attempts per IP per hour.
+- `logoutFarmer` clears the cookie and returns to `/`.
+- The cookie is the only session path — `?phone=` no longer opens an account,
+  because it would bypass the password.
 - Bookings are only visible to a logged-in farmer; the query joins
   `factories` purely to return `factory_name`.
 
@@ -341,8 +360,8 @@ erDiagram
 | Table | Key | Important columns |
 | --- | --- | --- |
 | `factories` | `factory_id` (`FAC01`…) | `price_per_tonne_kes`, `avg_payment_days`, `payment_speed_rating`, `queue_status`, three transport-rate bands, `last_updated` |
-| `farmers` | `farmer_id` auto `F-0001` | `full_name`, unique `phone_number`, `county_ward`, `plot_size_acres`, `contract_status` |
-| `harvest_bookings` | `booking_id` auto `BK-0001` | FKs to farmer/factory, `est_tonnage`, `harvest_date`, `distance_band`, `need_cutters`, `status`, `factory_truck_plate` |
+| `farmers` | `farmer_id` auto `F-0001` | `full_name`, unique `phone_number`, `county_ward`, `plot_size_acres`, `contract_status`, bcrypt `password_hash`, optional `latitude`/`longitude`/`location_accuracy_m`, `alerts_opt_in` |
+| `harvest_bookings` | `booking_id` auto `BK-0001` | FKs to farmer/factory, `est_tonnage`, `harvest_date`, `distance_band`, `need_cutters`, `status`, `factory_truck_plate`, unique nullable `idempotency_key` |
 | `deliveries_weighbridge` | `ticket_no` | `gross_tonnes`, `tare_tonnes`, `trash_percent`, generated `payable_tonnage` |
 | `payouts_deductions` | `payout_id` + unique `ticket_no` | `payable_tonnage`, price, four deductions, generated `gross_kes` and `net_payout_kes` |
 
@@ -435,7 +454,7 @@ silently degrades to a 1 ms loop above that limit.
 | `npm run build` | Production build + TypeScript check. |
 | `npm start` | Serve the production build through `server.js` (the cPanel entry point). |
 | `npm run lint` | ESLint over the project. |
-| `npm run db:setup` | Apply `db/schema.sql` to `DATABASE_URL` (idempotent). |
+| `npm run db:setup` | Apply `db/schema.sql` to `DATABASE_URL` (idempotent; also adds new columns/indexes to an existing database, so run it after pulling schema changes). |
 | `npm run prices:test` | 16 Node tests for parser and cache. |
 | `npx tsc --noEmit` | Standalone typecheck (includes `.mjs` JSDoc). |
 | `node server.js` | Production start used by cPanel/Passenger (requires `npm run build`). |
@@ -484,7 +503,7 @@ npm run dev
 | --- | --- |
 | Change the marketing landing page | `app/page.tsx` (keep the live grid honest; it reads the same `factories` table) |
 | Change farmer page layout or tabs | `components/FarmerPortal.tsx` |
-| Add a field to the farmer form | `FarmerPortal.tsx` form + `registerOrLoginFarmer` + `db/schema.sql` + `types.ts` |
+| Add a field to the farmer form | `components/AuthForm.tsx` (register fields) + `registerFarmer` + `db/schema.sql` + `types.ts` |
 | Change booking rules | `createBooking` in `lib/actions.ts` (and possibly a DB constraint) |
 | Add a factory column | `db/schema.sql`, `Factory` in `types.ts`, relevant query in `actions.ts`, UI |
 | Change payout math | `db/schema.sql` generated columns only — never recompute in JS |
