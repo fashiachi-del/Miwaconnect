@@ -23,6 +23,16 @@ export type Farmer = {
   county_ward: string;
   plot_size_acres: string | number;
   contract_status: string;
+  // Null until the farmer saves their payout account.
+  bank_name: string | null;
+  bank_branch: string | null;
+  bank_account_name: string | null;
+  bank_account_number: string | null;
+  // Farm coordinates captured from the browser at registration, when shared.
+  latitude: string | number | null;
+  longitude: string | number | null;
+  location_accuracy_m: string | number | null;
+  alerts_opt_in: boolean;
   created_at: string;
 };
 
@@ -66,6 +76,13 @@ export type PayoutRow = {
   factory_name: string;
 };
 
+// Returned by the login and register actions so the form can show an inline
+// message and point at the other page when the phone number is the problem.
+export type AuthState = {
+  error?: string;
+  hint?: 'login' | 'register';
+};
+
 export type AppData = {
   factories: Factory[];
   farmer: Farmer | null;
@@ -76,4 +93,5 @@ export type AppData = {
 export type AdminData = {
   factories: Factory[];
   bookings: AdminBooking[];
+  farmers: Farmer[];
 };
