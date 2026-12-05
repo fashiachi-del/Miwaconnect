@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { loginFarmer, registerFarmer } from '@/lib/actions';
+import { createTranslator, type Locale } from '@/lib/i18n';
 import type { AuthState } from '@/lib/types';
 import PendingButton from './PendingButton';
 import RegistrationExtras from './RegistrationExtras';
@@ -16,11 +17,12 @@ const NOTICE =
   'rounded-lg border border-red-300 bg-red-50 px-3.5 py-3 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200';
 
 /** Errors plus the route to the other page when the phone number is unknown or taken. */
-function AuthAlert({ state }: { state: AuthState }) {
+function AuthAlert({ state, locale }: { state: AuthState; locale: Locale }) {
+  const t = createTranslator(locale);
   if (!state.error) return null;
   const target = state.hint === 'register' ? 'register' : 'login';
   const href = target === 'register' ? '/register' : '/login';
-  const label = target === 'register' ? 'Create one instead' : 'Log in instead';
+  const label = target === 'register' ? t('Create one instead') : t('Log in instead');
 
   return (
     <div className={`${NOTICE} space-y-1.5`} role="alert">
@@ -37,14 +39,15 @@ function AuthAlert({ state }: { state: AuthState }) {
   );
 }
 
-export function LoginForm() {
+export function LoginForm({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
   const [state, formAction] = useActionState(loginFarmer, {});
 
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <div>
         <label htmlFor="login-phone" className={LABEL}>
-          M-Pesa phone number
+          {t('M-Pesa phone number')}
         </label>
         <input
           id="login-phone"
@@ -59,13 +62,13 @@ export function LoginForm() {
           className={FIELD}
         />
         <p id="login-phone-hint" className="mt-1.5 text-xs text-ink-faint">
-          The number you registered with. You can type it as 07…, 254… or +254….
+          {t('The number you registered with. You can type it as 07…, 254… or +254….')}
         </p>
       </div>
 
       <div>
         <label htmlFor="login-password" className={LABEL}>
-          Password
+          {t('Password')}
         </label>
         <input
           id="login-password"
@@ -76,54 +79,56 @@ export function LoginForm() {
           className={FIELD}
         />
         <p className="mt-1.5 text-xs text-ink-faint">
-          Five wrong attempts lock this number for ten minutes. Accounts created before passwords
-          set one on their first login.
+          {t(
+            'Five wrong attempts lock this number for ten minutes. Accounts created before passwords set one on their first login.',
+          )}
         </p>
       </div>
 
-      <AuthAlert state={state} />
+      <AuthAlert state={state} locale={locale} />
 
-      <PendingButton pendingLabel="Looking up your account…" className={PRIMARY}>
-        Log in
+      <PendingButton pendingLabel={t('Looking up your account…')} className={PRIMARY}>
+        {t('Log in')}
       </PendingButton>
 
       <p className="border-t border-line pt-4 text-center text-sm text-ink-muted">
-        New to MiwaConnect?{' '}
+        {t('New to MiwaConnect?')}{' '}
         <Link href="/register" className="font-medium text-ink underline underline-offset-4">
-          Create a farmer account
+          {t('Create a farmer account')}
         </Link>
       </p>
     </form>
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
   const [state, formAction] = useActionState(registerFarmer, {});
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
       <fieldset className="space-y-4">
         <legend className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
-          Your farm
+          {t('Your farm')}
         </legend>
 
         <div>
           <label htmlFor="register-name" className={LABEL}>
-            Full name
+            {t('Full name')}
           </label>
           <input
             id="register-name"
             name="full_name"
             autoComplete="name"
             required
-            placeholder="As written on your ID"
+            placeholder={t('As written on your ID')}
             className={FIELD}
           />
         </div>
 
         <div>
           <label htmlFor="register-phone" className={LABEL}>
-            M-Pesa phone number
+            {t('M-Pesa phone number')}
           </label>
           <input
             id="register-phone"
@@ -137,14 +142,14 @@ export function RegisterForm() {
             className={FIELD}
           />
           <p id="register-phone-hint" className="mt-1.5 text-xs text-ink-faint">
-            This becomes your login, so use the number registered with M-Pesa.
+            {t('This becomes your login, so use the number registered with M-Pesa.')}
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="register-password" className={LABEL}>
-              Password
+              {t('Password')}
             </label>
             <input
               id="register-password"
@@ -153,13 +158,13 @@ export function RegisterForm() {
               autoComplete="new-password"
               minLength={8}
               required
-              placeholder="At least 8 characters"
+              placeholder={t('At least 8 characters')}
               className={FIELD}
             />
           </div>
           <div>
             <label htmlFor="register-confirm-password" className={LABEL}>
-              Confirm password
+              {t('Confirm password')}
             </label>
             <input
               id="register-confirm-password"
@@ -176,7 +181,7 @@ export function RegisterForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="register-county" className={LABEL}>
-              County / ward
+              {t('County / ward')}
             </label>
             <input
               id="register-county"
@@ -188,7 +193,7 @@ export function RegisterForm() {
           </div>
           <div>
             <label htmlFor="register-acres" className={LABEL}>
-              Cane plot size
+              {t('Cane plot size')}
             </label>
             <div className="relative">
               <input
@@ -203,7 +208,7 @@ export function RegisterForm() {
                 className={`${FIELD} pr-16`}
               />
               <span className="pointer-events-none absolute bottom-2.5 right-3.5 text-xs text-ink-faint">
-                acres
+                {t('acres')}
               </span>
             </div>
           </div>
@@ -211,61 +216,62 @@ export function RegisterForm() {
 
         <div>
           <label htmlFor="register-contract" className={LABEL}>
-            Cane contract
+            {t('Cane contract')}
           </label>
           <select id="register-contract" name="contract_status" className={FIELD}>
-            <option value="Private / Independent">Private / independent cane</option>
-            <option value="Contracted">Contracted outgrower</option>
+            <option value="Private / Independent">{t('Private / independent cane')}</option>
+            <option value="Contracted">{t('Contracted outgrower')}</option>
           </select>
         </div>
       </fieldset>
 
       <fieldset className="space-y-4 border-t border-line pt-6">
         <legend className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
-          Payout account (optional)
+          {t('Payout account (optional)')}
         </legend>
         <p className="-mt-1 text-xs leading-relaxed text-ink-muted">
-          Add it now if you know it, or later under Bank in the portal. Factory cane payments are
-          usually made by bank transfer.
+          {t(
+            'Add it now if you know it, or later under Bank in the portal. Factory cane payments are usually made by bank transfer.',
+          )}
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="register-bank" className={LABEL}>
-              Bank name
+              {t('Bank name')}
             </label>
             <input
               id="register-bank"
               name="bank_name"
-              placeholder="e.g. Equity Bank"
+              placeholder={t('e.g. Equity Bank')}
               className={FIELD}
             />
           </div>
           <div>
             <label htmlFor="register-branch" className={LABEL}>
-              Branch
+              {t('Branch')}
             </label>
             <input
               id="register-branch"
               name="bank_branch"
-              placeholder="e.g. Bungoma"
+              placeholder={t('e.g. Bungoma')}
               className={FIELD}
             />
           </div>
           <div>
             <label htmlFor="register-account-name" className={LABEL}>
-              Account name
+              {t('Account name')}
             </label>
             <input
               id="register-account-name"
               name="bank_account_name"
-              placeholder="Name on the account"
+              placeholder={t('Name on the account')}
               className={FIELD}
             />
           </div>
           <div>
             <label htmlFor="register-account-number" className={LABEL}>
-              Account number
+              {t('Account number')}
             </label>
             <input
               id="register-account-number"
@@ -278,18 +284,18 @@ export function RegisterForm() {
         </div>
       </fieldset>
 
-      <RegistrationExtras />
+      <RegistrationExtras locale={locale} />
 
-      <AuthAlert state={state} />
+      <AuthAlert state={state} locale={locale} />
 
-      <PendingButton pendingLabel="Creating your farmer ID…" className={PRIMARY}>
-        Create my farmer account
+      <PendingButton pendingLabel={t('Creating your farmer ID…')} className={PRIMARY}>
+        {t('Create my farmer account')}
       </PendingButton>
 
       <p className="text-center text-sm text-ink-muted">
-        Already registered?{' '}
+        {t('Already registered?')}{' '}
         <Link href="/login" className="font-medium text-ink underline underline-offset-4">
-          Log in
+          {t('Log in')}
         </Link>
       </p>
     </form>
