@@ -7,9 +7,10 @@ import FarmerPortal from '@/components/FarmerPortal';
 import { PortalSkeleton } from '@/components/Skeleton';
 
 export const metadata: Metadata = {
-  title: 'Farmer Portal — MiwaConnect Kenya',
+  title: 'Farmer portal — live cane gate prices',
   description:
     'Compare cane gate prices, book factory trucks and track weighbridge deductions.',
+  alternates: { canonical: '/portal' },
 };
 
 async function Portal() {

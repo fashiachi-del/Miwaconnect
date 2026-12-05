@@ -241,6 +241,147 @@ const SWAHILI: Record<string, string> = {
   'This browser does not support notifications.': 'Kivinjari hiki hakitumii arifa.',
   'Your browser will ask permission before any alert is shown.':
     'Kivinjari chako kitaomba ruhusa kabla ya arifa yoyote kuonyeshwa.',
+
+  // Landing page
+  'Skip to content': 'Ruka hadi maudhui',
+  'Gate prices': 'Bei za kiwandani',
+  'How it works': 'Jinsi inavyofanya kazi',
+  Payouts: 'Malipo',
+  Questions: 'Maswali',
+  'Clerk login': 'Kuingia kwa karani',
+  'Farmer portal': 'Portal ya mkulima',
+  'Bridging Farmers to Sugarcane Factories': 'Kuunganisha Wakulima na Viwanda vya Sukari',
+  'A farmer-facing digital platform that registers independent (“private”), contracted sugarcane growers across Bungoma, Kakamega, Busia and Kisumu.':
+    'Jukwaa la kidijitali kwa wakulima linalosajili wakulima wa miwa huru (“binafsi”) na wa mkataba kote Bungoma, Kakamega, Busia na Kisumu.',
+  Login: 'Ingia',
+  Register: 'Sajili',
+  'Built for Kenyan cane growers': 'Imeundwa kwa wakulima wa miwa wa Kenya',
+  'Know what your cane is worth before the lorry leaves.':
+    'Jua thamani ya miwa yako kabla lori kuondoka.',
+  'Compare gate prices from ten Kenyan sugar factories, see what transport really costs, book a factory lorry, and follow every weighbridge deduction down to the shilling.':
+    'Linganisha bei za kiwandani kutoka viwanda kumi vya sukari vya Kenya, ona gharama halisi za usafirishaji, omba lori la kiwanda, na fuatilia kila makato ya mizani hadi shilingi.',
+  'Check gate prices': 'Angalia bei za kiwandani',
+  'See how payouts work': 'Ona jinsi malipo yanavyofanya kazi',
+  'Free to use': 'Bure kutumia',
+  'No app to install': 'Hakuna app ya kufunga',
+  'Works on any phone': 'Inafanya kazi kwenye simu yoyote',
+  'Covering Mumias, Nzoia, Chemelil, Muhoroni, Sony, Kibos, Butali, Sukari, West Kenya and Transmara.':
+    'Inashughulikia Mumias, Nzoia, Chemelil, Muhoroni, Sony, Kibos, Butali, Sukari, West Kenya na Transmara.',
+  'Sample weighbridge statement': 'Mfano wa taarifa ya mizani',
+  'Ticket WB-2481 · Nzoia Sugar': 'Tikiti WB-2481 · Nzoia Sugar',
+  Illustrative: 'Kielelezo',
+  'Gross weight': 'Uzito ghafi',
+  Tare: 'Uzito wa gari tupu',
+  'Trash deducted': 'Taka zilizotolewa',
+  'Gross value ({price}/t)': 'Thamani ghafi ({price}/t)',
+  Cutters: 'Wakataji',
+  'Cess levy': 'Ushuru wa kodi',
+  'Net cash to farmer': 'Fedha halisi kwa mkulima',
+  'Illustrative figures only. Your statement uses the price and deductions recorded against your own ticket.':
+    'Takwimu za kielelezo tu. Taarifa yako hutumia bei na makato yaliyorekodiwa kwenye tikiti lako.',
+  'sugar factories compared': 'viwanda vya sukari vinalinganishwa',
+  'transport distance bands': 'vipimo vya umbali wa usafirishaji',
+  'of deductions shown': 'ya makato yanaonyeshwa',
+  'M-Pesa number to sign in': 'namba ya M-Pesa ya kuingia',
+  'Today at the gate': 'Leo kiwandani',
+  'Cane prices, side by side.': 'Bei za miwa, kwa upande mmoja.',
+  'Gate price per tonne and the estimated net after factory transport for a 0–15 km farm. Rates are maintained by factory clerks and update as the season moves.':
+    'Bei ya tani kiwandani na makadirio ya jumla baada ya usafirishaji wa kiwanda kwa shamba la km 0–15. Bei husimamiwa na makarani wa viwanda na husasishwa kadri msimu unavyoendelea.',
+  'Compare all bands': 'Linganisha vipimo vyote',
+  'Net figures subtract factory transport only. Cutting, input advances and cess are shown on your weighbridge statement.':
+    'Takwimu halisi huondoa usafirishaji wa kiwanda pekee. Ukataji, mikopo ya pembejeo na ushuru huonyeshwa kwenye taarifa yako ya mizani.',
+  'Gate prices are being updated.': 'Bei za kiwandani zinasasishwa.',
+  'Open the farmer portal to see the latest rates, or try again in a moment.':
+    'Fungua portal ya mkulima kuona bei za hivi karibuni, au ujaribu tena baadaye kidogo.',
+  'Open the portal': 'Fungua portal',
+  'Rates last updated {date}': 'Bei zimesasishwa mwisho {date}',
+  '/ tonne': '/ tani',
+  'Factory transport (0–15 km)': 'Usafirishaji wa kiwanda (km 0–15)',
+  'Est. net per tonne': 'Makadirio ya jumla kwa tani',
+  'Compare in portal': 'Linganisha kwenye portal',
+  'From shamba to payout': 'Kutoka shamba hadi malipo',
+  'Four steps, no paperwork shuffle.': 'Hatua nne, bila kuchanganya karatasi.',
+  'The portal replaces the phone calls and the notebook: one place for the price you were offered, the lorry you booked, and the money the factory says you earned.':
+    'Portal inachukua nafasi ya simu na daftari: mahali pamoja pa bei uliyopewa, lori uliloombwa, na fedha ambazo kiwanda kinasema umezipata.',
+  'Register with your M-Pesa number': 'Sajili na namba yako ya M-Pesa',
+  'No app to install. You get a farmer ID such as F-0001 the moment you sign up.':
+    'Hakuna app ya kufunga. Unapata namba ya mkulima kama F-0001 mara tu unaposajili.',
+  'Compare the real net price': 'Linganisha bei halisi ya jumla',
+  'Pick your distance band and see gate price minus factory transport, side by side.':
+    'Chagua kipimo chako cha umbali na uone bei ya kiwandani ukiondoa usafirishaji wa kiwanda, kwa upande mmoja.',
+  'Book a factory lorry': 'Omba lori la kiwanda',
+  'Send a harvest booking to the mill, with your tonnage, date and cutting crew needs.':
+    'Tuma booking ya mavuno kwa kiwanda, pamoja na tani zako, tarehe na mahitaji ya kikundi cha wakataji.',
+  'Track the ticket to the payout': 'Fuatilia tikiti hadi malipo',
+  'When the weighbridge ticket is entered, every deduction and your net cash appear.':
+    'Tikiti ya mizani inapoingizwa, kila makato na fedha zako halisi huonekana.',
+  'The rule we build around': 'Kanuni tunayojenga juu yake',
+  'A farmer should never have to guess what the factory paid for.':
+    'Mkulima hapaswi kamwe kukisia kile kiwanda kilicholipa.',
+  'Weights, transport, cutters, advances and cess are recorded once, on the ticket, and the same figures are shown to the grower and the clerk. Nobody retypes a payout.':
+    'Uzito, usafirishaji, wakataji, mikopo ya pembejeo na ushuru hurekodiwa mara moja, kwenye tikiti, na takwimu zilezile huonyeshwa kwa mkulima na karani. Hakuna anayeingiza malipo upya.',
+  'No mystery arithmetic': 'Hakuna hesabu za kificho',
+  'Every shilling has a name and a line.': 'Kila shilingi ina jina na mstari wake.',
+  'Factory deductions used to arrive as a single number at the end of the season. Here they arrive as a statement: weights, transport, cutters, input advances and cess, each one visible before you accept the payment.':
+    'Makato ya kiwanda yalikuwa yakifika kama namba moja mwishoni mwa msimu. Hapa yanafika kama taarifa: uzito, usafirishaji, wakataji, mikopo ya pembejeo na ushuru, kila kimoja kikionekana kabla ya kukubali malipo.',
+  'Payable weight calculated from gross, tare and trash — not retyped by hand.':
+    'Uzito unaolipwa unahesabiwa kutoka ghafi, gari tupu na taka — hauingizwi kwa mkono.',
+  'Transport compared across 0–15 km, 16–30 km and 31+ km before booking.':
+    'Usafirishaji unalinganishwa kwa km 0–15, km 16–30 na km 31+ kabla ya kuomba.',
+  'The same stored figures power the clerk view and the farmer statement.':
+    'Takwimu zilezile zilizohifadhiwa hutumika kwa karani na kwa taarifa ya mkulima.',
+  'A failed ticket entry cannot quietly invent a different payout.':
+    'Kuingiza tikiti kusikofanikiwa hakuwezi kuunda malipo tofauti kwa siri.',
+  'Open your statement': 'Fungua taarifa yako',
+  'How the net is built': 'Jinsi jumla inavyojengwa',
+  'Stored in the database': 'Imehifadhiwa kwenye database',
+  'Payable weight × price': 'Uzito unaolipwa × bei',
+  deducted: 'imetolewa',
+  'Net payout': 'Malipo halisi',
+  'what reaches you': 'kinachokufikia',
+  'Gross value and net payout are generated columns. They are recalculated by Postgres whenever a ticket is saved, so the statement cannot drift from the inputs.':
+    'Thamani ghafi na malipo halisi ni safu zinazotengenezwa. Huhesabiwa upya na Postgres kila tikiti inapohifadhiwa, kwa hivyo taarifa haiwezi kutofautiana na pembejeo.',
+  'For clerks and factory offices': 'Kwa makarani na ofisi za viwanda',
+  'One dashboard for prices, queues and tickets.': 'Dashibodi moja kwa bei, foleni na tikiti.',
+  'Update a mill gate price, change its queue status, then enter the weighbridge ticket once. The farmer sees the result immediately, with the arithmetic already done.':
+    'Sasisha bei ya kiwandani, badilisha hali ya foleni, kisha ingiza tikiti ya mizani mara moja. Mkulima huona matokeo mara moja, hesabu zikiwa tayari zimefanywa.',
+  'Clerk dashboard': 'Dashibodi ya karani',
+  'Read the questions': 'Soma maswali',
+  'Prices and payment-speed ratings in one list': 'Bei na kasi ya malipo kwenye orodha moja',
+  'Weighbridge entry with generated deductions': 'Kuingiza mizani na makato yanayotengenezwa',
+  'Bookings and truck plates visible to both sides':
+    'Booking na namba za malori zinaonekana kwa pande zote',
+  'Straight answers': 'Majibu ya moja kwa moja',
+  'Questions farmers ask first.': 'Maswali ambayo wakulima huuliza kwanza.',
+  'Is MiwaConnect an official Kenya Sugar Board service?':
+    'MiwaConnect ni huduma rasmi ya Bodi ya Sukari Kenya?',
+  'No. MiwaConnect is an independent tool for farmers and factory clerks. Gate prices are entered by clerks and can differ from KSB notices or the price on your contract. Always confirm the final rate with your factory before delivery.':
+    'Hapana. MiwaConnect ni zana huru kwa wakulima na makarani wa viwanda. Bei za kiwandani huwekwa na makarani na zinaweza kutofautiana na matangazo ya KSB au bei iliyo kwenye mkataba wako. Thibitisha bei ya mwisho na kiwanda chako kabla ya kupeleka miwa.',
+  'Do I need a smartphone or an app?': 'Je, ninahitaji simu janja au app?',
+  'You only need a browser. The portal is built to work on a basic phone, and nothing is installed. Your M-Pesa number and a password you choose are the login.':
+    'Unahitaji kivinjari tu. Portal imeundwa kufanya kazi kwenye simu ya kawaida, na hakuna kinachofungwa. Namba yako ya M-Pesa na neno la siri unalochagua ni njia ya kuingia.',
+  'How is my net payout calculated?': 'Malipo yangu halisi yanahesabiwa vipi?',
+  'Payable weight is gross weight minus tare, reduced by the trash percentage. That weight is multiplied by the factory price, then transport, harvesting, input advances and cess are deducted. The database calculates the figures when a clerk saves the ticket, so the same numbers appear on your screen.':
+    'Uzito unaolipwa ni uzito ghafi ukiondoa uzito wa gari tupu, ukiondoa asilimia ya taka. Uzito huo unazidishwa kwa bei ya kiwanda, kisha usafirishaji, mavuno, mikopo ya pembejeo na ushuru hukatwa. Database huhesabu takwimu karani anapohifadhi tikiti, kwa hivyo namba zilezile huonekana kwenye skrini yako.',
+  'Why does each factory show a different price?': 'Kwa nini kila kiwanda kinaonyesha bei tofauti?',
+  'Mills set their own gate prices, payment timelines and queue positions. Transport also changes with distance, which is why the portal compares net value for 0–15 km, 16–30 km and 31+ km.':
+    'Viwanda huweka bei zao za kiwandani, nyakati za malipo na nafasi za foleni. Usafirishaji pia hubadilika kwa umbali, ndiyo sababu portal inalinganisha thamani halisi kwa km 0–15, km 16–30 na km 31+.',
+  'What happens if the price changes after I book?':
+    'Nini kinatokea bei ikibadilika baada ya kuomba?',
+  'Your payout uses the price recorded on the weighbridge ticket on the day of delivery, not the price shown when you booked. The booking is your place in the queue; the ticket is the money.':
+    'Malipo yako hutumia bei iliyorekodiwa kwenye tikiti ya mizani siku ya kupeleka, sio bei iliyoonyeshwa ulipoombwa. Booking ni nafasi yako kwenye foleni; tikiti ndio fedha.',
+  'Better prices start with better information.': 'Bei bora huanza na taarifa bora.',
+  'Sign in with your M-Pesa number, compare the mills, and keep the paperwork where you can see it.':
+    'Ingia na namba yako ya M-Pesa, linganisha viwanda, na weka karatasi mahali unapoweza kuziona.',
+  'Enter the farmer portal': 'Ingia kwenye portal ya mkulima',
+  'I am a clerk': 'Mimi ni karani',
+  'A clearer view of cane prices, factory bookings and weighbridge payouts for Kenyan growers and the clerks who serve them.':
+    'Mwonekano wazi wa bei za miwa, booking za viwanda na malipo ya mizani kwa wakulima wa Kenya na makarani wanaowahudumia.',
+  Explore: 'Gundua',
+  'Payout calculations': 'Hesabu za malipo',
+  'A note on prices': 'Kumbuka kuhusu bei',
+  'Prices shown here are indicative and maintained by factory clerks. They can differ from Kenya Sugar Board notices or your contract. Confirm the final rate with your factory before delivery.':
+    'Bei zinazoonyeshwa hapa ni za kukadiria na husimamiwa na makarani wa viwanda. Zinaweza kutofautiana na matangazo ya Bodi ya Sukari Kenya au mkataba wako. Thibitisha bei ya mwisho na kiwanda chako kabla ya kupeleka miwa.',
 };
 
 /**

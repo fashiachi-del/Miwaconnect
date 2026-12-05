@@ -1,8 +1,16 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAdminData, updateFactoryPrice } from '@/lib/actions';
 import WeighbridgeForm from '@/components/WeighbridgeForm';
 import PendingButton from '@/components/PendingButton';
+
+// The dashboard sits behind a PIN, so it must never appear in search results.
+export const metadata: Metadata = {
+  title: 'Clerk dashboard',
+  description: 'Update factory gate prices, queue status and weighbridge tickets.',
+  robots: { index: false, follow: false },
+};
 
 // Shared shells so the clerk dashboard matches the farmer-facing pages.
 const CARD_CLASS = 'rounded-2xl border border-line bg-surface p-5';
