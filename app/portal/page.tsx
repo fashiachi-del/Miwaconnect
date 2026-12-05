@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getAppData } from '@/lib/actions';
-import { getFarmerPhone } from '@/lib/session';
+import { isLocale } from '@/lib/i18n';
+import { getFarmerPhone, getLocaleCookie } from '@/lib/session';
 import FarmerPortal from '@/components/FarmerPortal';
 import { PortalSkeleton } from '@/components/Skeleton';
 
@@ -14,9 +15,15 @@ export const metadata: Metadata = {
 async function Portal() {
   // Only the httpOnly session opens an account; there is no ?phone= bypass now
   // that logging in also requires a password.
-  const phone = await getFarmerPhone();
+  const [phone, cookieLocale] = await Promise.all([getFarmerPhone(), getLocaleCookie()]);
   const data = await getAppData(phone ?? undefined);
-  return <FarmerPortal initialData={data} />;
+
+  // The saved account language wins; the cookie covers guests and accounts that
+  // have not answered the language prompt yet.
+  const locale =
+    data.farmer && isLocale(data.farmer.language) ? data.farmer.language : cookieLocale;
+
+  return <FarmerPortal initialData={data} locale={locale} />;
 }
 
 export default function PortalPage() {

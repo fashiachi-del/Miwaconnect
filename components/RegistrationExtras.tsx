@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createTranslator, type Locale } from '@/lib/i18n';
 
 type LocationState =
   | { status: 'idle' }
@@ -18,7 +19,8 @@ const HINT = 'text-xs leading-relaxed text-ink-faint';
  * to notifications. Coordinates ride along in hidden fields; the server still
  * validates the range and treats them as optional.
  */
-export default function RegistrationExtras() {
+export default function RegistrationExtras({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
   const [coords, setCoords] = useState<{ lat: number; lng: number; accuracy: number | null } | null>(
     null,
   );
@@ -70,16 +72,17 @@ export default function RegistrationExtras() {
   return (
     <fieldset className="space-y-4 border-t border-line pt-6">
       <legend className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
-        Farm location and alerts (optional)
+        {t('Farm location and alerts (optional)')}
       </legend>
 
       <div className="rounded-lg border border-line p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-ink">Share your farm location</p>
+            <p className="text-sm font-medium text-ink">{t('Share your farm location')}</p>
             <p className={HINT}>
-              Used to estimate your distance to each factory. Your browser will ask permission
-              first, and you can skip it.
+              {t(
+                'Used to estimate your distance to each factory. Your browser will ask permission first, and you can skip it.',
+              )}
             </p>
           </div>
           <button
@@ -89,28 +92,34 @@ export default function RegistrationExtras() {
             className="rounded-md border border-line-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-ink disabled:opacity-60"
           >
             {location.status === 'locating'
-              ? 'Getting location…'
+              ? t('Getting location…')
               : coords
-                ? 'Update location'
-                : 'Use my location'}
+                ? t('Update location')
+                : t('Use my location')}
           </button>
         </div>
 
         {location.status === 'shared' && (
           <p className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-            Location saved{location.accuracy ? ` (within about ${location.accuracy} m)` : ''}. It is
-            attached when you submit this form.
+            {t('Location saved{accuracy}. It is attached when you submit this form.', {
+              accuracy: location.accuracy
+                ? t(' (within about {metres} m)', { metres: location.accuracy })
+                : '',
+            })}
           </p>
         )}
         {location.status === 'denied' && (
           <p className={`mt-2 ${HINT}`}>
-            Location permission was blocked. You can allow it in your browser settings, or skip it.
+            {t(
+              'Location permission was blocked. You can allow it in your browser settings, or skip it.',
+            )}
           </p>
         )}
         {location.status === 'error' && (
           <p className={`mt-2 ${HINT}`}>
-            Your location could not be read. Check that location services are switched on and try
-            again, or skip it.
+            {t(
+              'Your location could not be read. Check that location services are switched on and try again, or skip it.',
+            )}
           </p>
         )}
 
@@ -129,13 +138,15 @@ export default function RegistrationExtras() {
           className="mt-0.5"
         />
         <span>
-          Send me price and truck alerts
+          {t('Send me price and truck alerts')}
           <span className={`block ${HINT}`}>
             {alerts === 'denied'
-              ? 'Notifications were blocked in this browser. You can allow them later in site settings.'
+              ? t(
+                  'Notifications were blocked in this browser. You can allow them later in site settings.',
+                )
               : alerts === 'unsupported'
-                ? 'This browser does not support notifications.'
-                : 'Your browser will ask permission before any alert is shown.'}
+                ? t('This browser does not support notifications.')
+                : t('Your browser will ask permission before any alert is shown.')}
           </span>
         </span>
       </label>

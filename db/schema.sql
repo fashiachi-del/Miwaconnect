@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS farmers (
   longitude         NUMERIC(9,6),
   location_accuracy_m NUMERIC(8,2),
   alerts_opt_in     BOOLEAN NOT NULL DEFAULT FALSE,
+  -- UI language chosen by the farmer ('en' or 'sw'). NULL means they have not
+  -- been asked yet, which is what triggers the post-registration prompt.
+  language          TEXT CHECK (language IN ('en', 'sw')),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -57,6 +60,7 @@ ALTER TABLE farmers ADD COLUMN IF NOT EXISTS latitude NUMERIC(9,6);
 ALTER TABLE farmers ADD COLUMN IF NOT EXISTS longitude NUMERIC(9,6);
 ALTER TABLE farmers ADD COLUMN IF NOT EXISTS location_accuracy_m NUMERIC(8,2);
 ALTER TABLE farmers ADD COLUMN IF NOT EXISTS alerts_opt_in BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE farmers ADD COLUMN IF NOT EXISTS language TEXT;
 
 -- Booking IDs are auto-assigned as BK-0001, BK-0002, ...
 CREATE SEQUENCE IF NOT EXISTS booking_id_seq;

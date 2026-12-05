@@ -33,6 +33,8 @@ export type Farmer = {
   longitude: string | number | null;
   location_accuracy_m: string | number | null;
   alerts_opt_in: boolean;
+  // Null until the farmer picks English or Kiswahili after registering.
+  language: 'en' | 'sw' | null;
   created_at: string;
 };
 

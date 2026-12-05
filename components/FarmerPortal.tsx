@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -9,8 +9,10 @@ import {
   updateFarmerBankDetails,
   updateFarmerProfile,
 } from '@/lib/actions';
+import { createTranslator, localeTag, type Locale } from '@/lib/i18n';
 import type { AppData, Factory } from '@/lib/types';
 import PendingButton from './PendingButton';
+import { LanguagePrompt, LanguageSwitch } from './LanguagePicker';
 
 const DISTANCE_BANDS = ['0-15 km', '16-30 km', '31+ km'] as const;
 type DistanceBand = (typeof DISTANCE_BANDS)[number];
@@ -21,12 +23,6 @@ type Tab = 'prices' | 'bookings' | 'payouts' | 'details' | 'bank';
 // ordered by whichever of the three they care about.
 const SORTS = ['net', 'payment', 'queue'] as const;
 type Sort = (typeof SORTS)[number];
-
-const SORT_LABELS: Record<Sort, string> = {
-  net: 'Best net first',
-  payment: 'Fastest payment',
-  queue: 'Shortest queue',
-};
 
 const QUEUE_WEIGHT: Record<string, number> = { Low: 0, Medium: 1, High: 2 };
 
@@ -69,17 +65,20 @@ function statusTone(status: string) {
   return 'bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200';
 }
 
-// Kenyan date format, rather than the visitor's browser locale.
-const fmtDate = (value: string) =>
-  new Date(value).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
-
 function newIdempotencyKey() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export default function FarmerPortal({ initialData }: { initialData: AppData }) {
+export default function FarmerPortal({
+  initialData,
+  locale,
+}: {
+  initialData: AppData;
+  locale: Locale;
+}) {
   const router = useRouter();
+  const t = createTranslator(locale);
   const { factories, farmer, bookings, payouts } = initialData;
   const [distanceBand, setDistanceBand] = useState<DistanceBand>('0-15 km');
   const [sortBy, setSortBy] = useState<Sort>('net');
@@ -88,8 +87,24 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
   const [activeTab, setActiveTab] = useState<Tab>('prices');
   const [authNotice, setAuthNotice] = useState(false);
 
+  // Keep the document language in step with the choice, for screen readers and
+  // spell-checking, without re-rendering the layout.
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   const bankLast4 = farmer?.bank_account_number?.slice(-4) ?? '';
   const hasBankAccount = Boolean(farmer?.bank_name && bankLast4);
+
+  // Kenyan date format, rather than the visitor's browser locale.
+  const fmtDate = (value: string) =>
+    new Date(value).toLocaleDateString(localeTag(locale), {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+  const money = (value: number) => value.toLocaleString(localeTag(locale));
 
   const getTransportRate = (f: Factory) => {
     if (distanceBand === '0-15 km') return Number(f.transport_rate_0_15km || 750);
@@ -146,6 +161,9 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
 
   return (
     <div className="min-h-screen bg-background text-ink">
+      {/* Shown once, right after the account exists, until a language is picked. */}
+      {farmer && farmer.language === null && <LanguagePrompt locale={locale} />}
+
       <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="group leading-tight">
@@ -153,7 +171,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               MiwaConnect Kenya
             </span>
             <span className="block text-[11px] text-ink-soft">
-              Prices, trucks and weighbridge payouts
+              {t('Prices, trucks and weighbridge payouts')}
             </span>
           </Link>
 
@@ -170,13 +188,13 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                   type="submit"
                   className="rounded-md border border-line-strong px-3 py-2 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink"
                 >
-                  Log out
+                  {t('Log out')}
                 </button>
               </form>
             </div>
           ) : (
             <Link href="/admin" className="text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline">
-              Clerk / Admin
+              {t('Clerk / Admin')}
             </Link>
           )}
         </div>
@@ -188,11 +206,11 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
         {farmer && (
           <aside className="hidden w-56 shrink-0 lg:block">
             <nav
-              aria-label="Farmer dashboard sections"
+              aria-label={t('My account')}
               className="scroll-area h-full overflow-y-auto pr-2"
             >
               <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">
-                My account
+                {t('My account')}
               </p>
               <ul className="space-y-1">
                 {NAV_ITEMS.map((item) => {
@@ -210,7 +228,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                             : 'text-ink-muted hover:bg-subtle hover:text-ink'
                         }`}
                       >
-                        <span>{item.label}</span>
+                        <span>{t(item.label)}</span>
                         {count !== null && (
                           <span
                             className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
@@ -226,9 +244,13 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 })}
               </ul>
 
-              <p className="mt-6 border-t border-line px-3 pt-4 text-[11px] leading-relaxed text-ink-faint">
-                Prices update as factory clerks edit them. Your bookings and tickets stay tied to{' '}
-                {farmer.farmer_id}.
+              <div className="mt-6 border-t border-line px-3 pt-4">
+                <LanguageSwitch locale={locale} label={t('Language')} />
+              </div>
+
+              <p className="mt-4 border-t border-line px-3 pt-4 text-[11px] leading-relaxed text-ink-faint">
+                {t('Prices update as factory clerks edit them.')}{' '}
+                {t('Your bookings and tickets stay tied to {id}.', { id: farmer.farmer_id })}
               </p>
             </nav>
           </aside>
@@ -242,7 +264,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                 htmlFor="portal-section"
                 className="block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint"
               >
-                Go to
+                {t('Go to')}
               </label>
               <select
                 id="portal-section"
@@ -252,11 +274,14 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               >
                 {NAV_ITEMS.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label}
+                    {t(item.label)}
                     {tabCount(item.id) !== null ? ` (${tabCount(item.id)})` : ''}
                   </option>
                 ))}
               </select>
+              <div className="mt-3 rounded-lg border border-line bg-surface px-3 py-2">
+                <LanguageSwitch locale={locale} label={t('Language')} />
+              </div>
             </div>
           )}
 
@@ -265,25 +290,26 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
             {!farmer && (
               <section id="farmer-signin" className={`${CARD_CLASS} scroll-mt-20 p-5`}>
                 <h2 className="text-lg font-medium tracking-tight">
-                  Log in to book a truck and see payouts
+                  {t('Log in to book a truck and see payouts')}
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">
-                  Prices below are free to compare. Sign in with your M-Pesa number and password to
-                  request a factory lorry, follow weighbridge tickets and keep your payout account
-                  current.
+                  {t(
+                    'Prices below are free to compare. Sign in with your M-Pesa number and password to request a factory lorry, follow weighbridge tickets and keep your payout account current.',
+                  )}
                 </p>
                 {authNotice && (
                   <p className={`${HINT_CLASS} mt-4`}>
-                    Log in or create a farmer account to request a factory truck — the booking is
-                    tied to your farmer ID.
+                    {t(
+                      'Log in or create a farmer account to request a factory truck — the booking is tied to your farmer ID.',
+                    )}
                   </p>
                 )}
                 <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                   <Link href="/login" className={`${PRIMARY_BUTTON} flex-1`}>
-                    Log in
+                    {t('Log in')}
                   </Link>
                   <Link href="/register" className={`${SECONDARY_BUTTON} flex-1`}>
-                    Create farmer account
+                    {t('Create farmer account')}
                   </Link>
                 </div>
               </section>
@@ -293,7 +319,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
             {activeTab === 'prices' && (
               <section className="space-y-4">
                 <div className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-2 p-4`}>
-                  <span className="text-sm font-medium">Distance from farm to factory</span>
+                  <span className="text-sm font-medium">{t('Distance from farm to factory')}</span>
                   <div className="flex gap-1.5">
                     {DISTANCE_BANDS.map((band) => (
                       <button
@@ -323,12 +349,18 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                           : 'border-line-strong text-ink-muted hover:border-ink hover:text-ink'
                       }`}
                     >
-                      {SORT_LABELS[sort]}
+                      {t(
+                        sort === 'net'
+                          ? 'Best net first'
+                          : sort === 'payment'
+                            ? 'Fastest payment'
+                            : 'Shortest queue',
+                      )}
                     </button>
                   ))}
                   {latestUpdate && (
                     <span className="ml-auto text-xs text-ink-faint">
-                      Prices updated {fmtDate(latestUpdate)}
+                      {t('Prices updated {date}', { date: fmtDate(latestUpdate) })}
                     </span>
                   )}
                 </div>
@@ -345,38 +377,43 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h3 className="text-lg font-medium leading-tight">{f.factory_name}</h3>
                             <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-medium text-subtle-ink">
-                              {f.payment_speed_rating}
+                              {t(f.payment_speed_rating)}
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-ink-soft">
-                            {f.location} • Queue:{' '}
-                            <strong className="font-medium text-ink-muted">{f.queue_status}</strong>
+                            {f.location} • {t('Queue:')}{' '}
+                            <strong className="font-medium text-ink-muted">
+                              {t(f.queue_status)}
+                            </strong>
                           </p>
 
                           <div className="mt-4 flex items-baseline gap-1.5">
                             <span className="text-2xl font-medium tracking-tight tabular-nums">
-                              KES {gross.toLocaleString('en-KE')}
+                              KES {money(gross)}
                             </span>
-                            <span className="text-xs text-ink-soft">/ tonne gate</span>
+                            <span className="text-xs text-ink-soft">{t('/ tonne gate')}</span>
                           </div>
 
                           <div className="mt-3 space-y-1.5 border-t border-dashed border-line pt-3 text-sm">
                             <div className="flex justify-between gap-3 text-ink-muted">
-                              <span>Transport ({distanceBand})</span>
+                              <span>{t('Transport ({band})', { band: distanceBand })}</span>
                               <span className="tabular-nums">
-                                − KES {transport.toLocaleString('en-KE')}
+                                − KES {money(transport)}
                               </span>
                             </div>
                             <div className="flex justify-between gap-3 font-medium">
-                              <span>Est. net before cutters</span>
+                              <span>{t('Est. net before cutters')}</span>
                               <span className="tabular-nums">
-                                KES {netPerTonne.toLocaleString('en-KE')}
+                                KES {money(netPerTonne)}
                               </span>
                             </div>
                             <p className="text-xs text-ink-faint">
                               {Math.abs(vsMedian) < 1
-                                ? 'Level with the median mill'
-                                : `${vsMedian > 0 ? '+' : '−'}KES ${Math.abs(vsMedian).toLocaleString('en-KE')} vs the median mill`}
+                                ? t('Level with the median mill')
+                                : t('{sign}KES {amount} vs the median mill', {
+                                    sign: vsMedian > 0 ? '+' : '−',
+                                    amount: money(Math.abs(vsMedian)),
+                                  })}
                             </p>
                           </div>
                         </div>
@@ -385,11 +422,11 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                           {/* Only the top net for the chosen distance band earns this. */}
                           {netPerTonne === bestNet && (
                             <span className="w-fit rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
-                              Best net for this distance
+                              {t('Best net for this distance')}
                             </span>
                           )}
                           <button onClick={() => openBooking(f)} className={`${PRIMARY_BUTTON} w-full`}>
-                            Request factory truck
+                            {t('Request factory truck')}
                           </button>
                         </div>
                       </article>
@@ -403,7 +440,9 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
             {selectedFactory && farmer && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                 <div className={`${CARD_CLASS} w-full max-w-md space-y-4 p-5`}>
-                  <h3 className="text-lg font-medium">Book harvest — {selectedFactory.factory_name}</h3>
+                  <h3 className="text-lg font-medium">
+                    {t('Book harvest — {name}', { name: selectedFactory.factory_name })}
+                  </h3>
                   <form
                     action={async (fd) => {
                       await createBooking(fd);
@@ -417,24 +456,24 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                     <input type="hidden" name="distance_band" value={distanceBand} />
                     <input type="hidden" name="idempotency_key" value={bookingKey} />
                     <label className="block text-xs font-medium text-ink-muted">
-                      Estimated tonnage (tonnes)
+                      {t('Estimated tonnage (tonnes)')}
                       <input
                         name="est_tonnage"
                         type="number"
                         step="0.5"
                         inputMode="decimal"
                         required
-                        placeholder="e.g. 25"
+                        placeholder={t('e.g. 25')}
                         className={FIELD_CLASS}
                       />
                     </label>
                     <label className="block text-xs font-medium text-ink-muted">
-                      Preferred harvest date
+                      {t('Preferred harvest date')}
                       <input name="harvest_date" type="date" required className={FIELD_CLASS} />
                     </label>
                     <label className="flex items-center gap-2 text-sm text-ink-muted">
-                      <input type="checkbox" name="need_cutters" /> Need a local cane-cutting crew
-                      arranged
+                      <input type="checkbox" name="need_cutters" />{' '}
+                      {t('Need a local cane-cutting crew arranged')}
                     </label>
                     <div className="flex gap-2 pt-2">
                       <button
@@ -442,13 +481,13 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         onClick={() => setSelectedFactory(null)}
                         className={`${SECONDARY_BUTTON} flex-1`}
                       >
-                        Cancel
+                        {t('Cancel')}
                       </button>
                       <PendingButton
-                        pendingLabel="Sending booking…"
+                        pendingLabel={t('Sending booking…')}
                         className={`${PRIMARY_BUTTON} flex-1`}
                       >
-                        Confirm booking
+                        {t('Confirm booking')}
                       </PendingButton>
                     </div>
                   </form>
@@ -461,17 +500,18 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               <section className="space-y-3">
                 {bookings.length === 0 && (
                   <div className={`${CARD_CLASS} p-6 text-center`}>
-                    <p className="text-sm font-medium">No harvest bookings yet.</p>
+                    <p className="text-sm font-medium">{t('No harvest bookings yet.')}</p>
                     <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
-                      A booking holds your place in the factory queue. Pick a mill under Factory
-                      prices and request its truck — it will appear here with its status.
+                      {t(
+                        'A booking holds your place in the factory queue. Pick a mill under Factory prices and request its truck — it will appear here with its status.',
+                      )}
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('prices')}
                       className={`${PRIMARY_BUTTON} mt-4`}
                     >
-                      Compare factory prices
+                      {t('Compare factory prices')}
                     </button>
                   </div>
                 )}
@@ -485,13 +525,18 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         {b.booking_id} • {fmtDate(b.harvest_date)}
                       </div>
                       <div className="font-medium">
-                        {b.factory_name} ({b.est_tonnage} tonnes)
+                        {t('{factory} ({tonnes} tonnes)', {
+                          factory: b.factory_name,
+                          tonnes: b.est_tonnage,
+                        })}
                       </div>
-                      <div className="text-xs text-ink-soft">Distance: {b.distance_band}</div>
+                      <div className="text-xs text-ink-soft">
+                        {t('Distance: {band}', { band: b.distance_band })}
+                      </div>
                       {b.factory_truck_plate && (
                         <div className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5 font-mono text-xs text-ink">
                           <span className="font-sans text-[10px] uppercase tracking-wide text-ink-soft">
-                            Truck
+                            {t('Truck')}
                           </span>
                           {b.factory_truck_plate}
                         </div>
@@ -512,14 +557,14 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
               <section className="space-y-3">
                 {payouts.length === 0 && (
                   <div className={`${CARD_CLASS} p-6 text-center`}>
-                    <p className="text-sm font-medium">No weighbridge tickets yet.</p>
+                    <p className="text-sm font-medium">{t('No weighbridge tickets yet.')}</p>
                     <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
-                      When your cane is weighed, the clerk enters the ticket and every deduction
-                      appears here — gross value, transport, cutters, advances and cess, down to the
-                      shilling.
+                      {t(
+                        'When your cane is weighed, the clerk enters the ticket and every deduction appears here — gross value, transport, cutters, advances and cess, down to the shilling.',
+                      )}
                     </p>
                     <Link href="/#deductions" className={`${SECONDARY_BUTTON} mt-4`}>
-                      See how a payout is built
+                      {t('See how a payout is built')}
                     </Link>
                   </div>
                 )}
@@ -527,7 +572,9 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                   <div key={p.ticket_no} className={`${CARD_CLASS} p-5`}>
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="font-mono text-xs text-ink-soft">Ticket #{p.ticket_no}</div>
+                        <div className="font-mono text-xs text-ink-soft">
+                          {t('Ticket #{no}', { no: p.ticket_no })}
+                        </div>
                         <div className="font-medium">{p.factory_name}</div>
                       </div>
                       <div className="text-xs text-ink-soft">{fmtDate(p.delivery_date)}</div>
@@ -535,19 +582,21 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
 
                     <div className="mt-3 flex items-center justify-between rounded-xl bg-subtle p-3">
                       <span className="text-[11px] font-medium uppercase tracking-wider text-subtle-ink">
-                        Net cash payable
+                        {t('Net cash payable')}
                       </span>
                       <span className="text-lg font-medium tabular-nums text-ink">
-                        KES {Number(p.net_payout_kes).toLocaleString('en-KE')}
+                        KES {money(Number(p.net_payout_kes))}
                       </span>
                     </div>
 
                     <div className="mt-3 space-y-1 text-sm">
                       <div className="flex justify-between">
                         <span className="text-ink-muted">
-                          Payable weight
+                          {t('Payable weight')}
                           {Number(p.trash_percent) > 0
-                            ? ` (${Number(p.trash_percent)}% trash deducted)`
+                            ? t(' ({percent}% trash deducted)', {
+                                percent: Number(p.trash_percent),
+                              })
                             : ''}
                         </span>
                         <strong className="font-medium tabular-nums">
@@ -555,21 +604,21 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         </strong>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-ink-muted">Gross value</span>
+                        <span className="text-ink-muted">{t('Gross value')}</span>
                         <strong className="font-medium tabular-nums">
-                          KES {Number(p.gross_kes).toLocaleString('en-KE')}
+                          KES {money(Number(p.gross_kes))}
                         </strong>
                       </div>
                       {[
-                        ['Factory transport', p.transport_kes],
-                        ['Harvesting / cutters', p.harvesting_kes],
-                        ['Input advance', p.input_loan_kes],
-                        ['Cess / levy', p.cess_levy_kes],
+                        [t('Factory transport'), p.transport_kes],
+                        [t('Harvesting / cutters'), p.harvesting_kes],
+                        [t('Input advance'), p.input_loan_kes],
+                        [t('Cess / levy'), p.cess_levy_kes],
                       ].map(([label, value]) => (
                         <div key={String(label)} className="flex justify-between text-ink-muted">
                           <span>{label}</span>
                           <span className="tabular-nums">
-                            − KES {Number(value).toLocaleString('en-KE')}
+                            − KES {money(Number(value))}
                           </span>
                         </div>
                       ))}
@@ -583,16 +632,19 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
             {activeTab === 'details' && farmer && (
               <section className="space-y-3">
                 <div className={`${CARD_CLASS} p-5`}>
-                  <h2 className="text-lg font-medium tracking-tight">Farm and profile details</h2>
+                  <h2 className="text-lg font-medium tracking-tight">
+                    {t('Farm and profile details')}
+                  </h2>
                   <p className="mt-1 text-sm text-ink-muted">
-                    Keep these current: factories use the plot size and ward when they plan your
-                    harvest and transport.
+                    {t(
+                      'Keep these current: factories use the plot size and ward when they plan your harvest and transport.',
+                    )}
                   </p>
 
                   <form action={updateFarmerProfile} className="mt-4 space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-xs font-medium text-ink-muted">
-                        Full name
+                        {t('Full name')}
                         <input
                           name="full_name"
                           required
@@ -602,7 +654,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         />
                       </label>
                       <label className="block text-xs font-medium text-ink-muted">
-                        County / ward
+                        {t('County / ward')}
                         <input
                           name="county_ward"
                           required
@@ -611,7 +663,7 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         />
                       </label>
                       <label className="block text-xs font-medium text-ink-muted">
-                        Cane plot size (acres)
+                        {t('Cane plot size (acres)')}
                         <input
                           name="plot_size_acres"
                           type="number"
@@ -624,58 +676,74 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         />
                       </label>
                       <label className="block text-xs font-medium text-ink-muted">
-                        Cane contract
+                        {t('Cane contract')}
                         <select
                           name="contract_status"
                           defaultValue={farmer.contract_status}
                           className={FIELD_CLASS}
                         >
-                          <option value="Private / Independent">Private / independent cane</option>
-                          <option value="Contracted">Contracted outgrower</option>
+                          <option value="Private / Independent">
+                            {t('Private / independent cane')}
+                          </option>
+                          <option value="Contracted">{t('Contracted outgrower')}</option>
                         </select>
                       </label>
                     </div>
                     <PendingButton
-                      pendingLabel="Saving details…"
+                      pendingLabel={t('Saving details…')}
                       className={`${PRIMARY_BUTTON} w-full sm:w-auto`}
                     >
-                      Save my details
+                      {t('Save my details')}
                     </PendingButton>
                   </form>
                 </div>
 
                 <div className={`${CARD_CLASS} p-5`}>
-                  <h3 className="text-sm font-medium">Account record</h3>
+                  <h3 className="text-sm font-medium">{t('Language')}</h3>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {t('Choose the language you want to read MiwaConnect in.')}
+                  </p>
+                  <div className="mt-3">
+                    <LanguageSwitch locale={locale} label={t('Language')} />
+                  </div>
+                </div>
+
+                <div className={`${CARD_CLASS} p-5`}>
+                  <h3 className="text-sm font-medium">{t('Account record')}</h3>
                   <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                     <div>
-                      <dt className="text-xs text-ink-soft">Farmer ID</dt>
+                      <dt className="text-xs text-ink-soft">{t('Farmer ID')}</dt>
                       <dd className="mt-0.5 font-mono text-xs">{farmer.farmer_id}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-ink-soft">M-Pesa login number</dt>
+                      <dt className="text-xs text-ink-soft">{t('M-Pesa login number')}</dt>
                       <dd className="mt-0.5 tabular-nums">{farmer.phone_number}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-ink-soft">Registered</dt>
+                      <dt className="text-xs text-ink-soft">{t('Registered')}</dt>
                       <dd className="mt-0.5">{fmtDate(farmer.created_at)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-ink-soft">Alerts</dt>
+                      <dt className="text-xs text-ink-soft">{t('Alerts')}</dt>
                       <dd className="mt-0.5">
-                        {farmer.alerts_opt_in ? 'Price and truck alerts on' : 'Not opted in'}
+                        {farmer.alerts_opt_in
+                          ? t('Price and truck alerts on')
+                          : t('Not opted in')}
                       </dd>
                     </div>
                   </dl>
                 </div>
 
                 <div className={`${CARD_CLASS} p-5`}>
-                  <h3 className="text-sm font-medium">Farm location</h3>
+                  <h3 className="text-sm font-medium">{t('Farm location')}</h3>
                   {farmer.latitude != null && farmer.longitude != null ? (
                     <>
                       <p className="mt-1 text-sm text-ink-muted">
-                        Shared from your phone at registration
+                        {t('Shared from your phone at registration')}
                         {farmer.location_accuracy_m != null
-                          ? ` (within about ${Math.round(Number(farmer.location_accuracy_m))} m)`
+                          ? t(' (within about {metres} m)', {
+                              metres: Math.round(Number(farmer.location_accuracy_m)),
+                            })
                           : ''}
                         .
                       </p>
@@ -685,13 +753,14 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                         rel="noreferrer noopener"
                         className={`${SECONDARY_BUTTON} mt-3`}
                       >
-                        Open in Maps
+                        {t('Open in Maps')}
                       </a>
                     </>
                   ) : (
                     <p className="mt-1 text-sm text-ink-muted">
-                      No farm location was shared during registration. Distances in the price grid
-                      still use the distance band you choose.
+                      {t(
+                        'No farm location was shared during registration. Distances in the price grid still use the distance band you choose.',
+                      )}
                     </p>
                   )}
                 </div>
@@ -702,45 +771,48 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
             {activeTab === 'bank' && farmer && (
               <section className={`${CARD_CLASS} space-y-4 p-5`}>
                 <div>
-                  <h2 className="text-lg font-medium tracking-tight">Bank details for payouts</h2>
+                  <h2 className="text-lg font-medium tracking-tight">
+                    {t('Bank details for payouts')}
+                  </h2>
                   <p className="mt-1 text-sm text-ink-muted">
-                    Most factories pay outgrowers by bank transfer. Keep this account current so
-                    your cane payment is not delayed.
+                    {t(
+                      'Most factories pay outgrowers by bank transfer. Keep this account current so your cane payment is not delayed.',
+                    )}
                   </p>
                 </div>
                 <form action={updateFarmerBankDetails} className="space-y-4">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block text-xs font-medium text-ink-muted">
-                      Bank name
+                      {t('Bank name')}
                       <input
                         name="bank_name"
                         required
                         defaultValue={farmer.bank_name ?? ''}
-                        placeholder="e.g. Equity Bank"
+                        placeholder={t('e.g. Equity Bank')}
                         className={FIELD_CLASS}
                       />
                     </label>
                     <label className="block text-xs font-medium text-ink-muted">
-                      Branch
+                      {t('Branch')}
                       <input
                         name="bank_branch"
                         defaultValue={farmer.bank_branch ?? ''}
-                        placeholder="e.g. Bungoma"
+                        placeholder={t('e.g. Bungoma')}
                         className={FIELD_CLASS}
                       />
                     </label>
                     <label className="block text-xs font-medium text-ink-muted">
-                      Account name
+                      {t('Account name')}
                       <input
                         name="bank_account_name"
                         required
                         defaultValue={farmer.bank_account_name ?? farmer.full_name}
-                        placeholder="Name on the account"
+                        placeholder={t('Name on the account')}
                         className={FIELD_CLASS}
                       />
                     </label>
                     <label className="block text-xs font-medium text-ink-muted">
-                      Account number
+                      {t('Account number')}
                       <input
                         name="bank_account_number"
                         required
@@ -754,14 +826,17 @@ export default function FarmerPortal({ initialData }: { initialData: AppData }) 
                   <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-xs text-ink-soft">
                       {hasBankAccount
-                        ? `Saved: ${farmer.bank_name} • account ending ${bankLast4}`
-                        : 'No bank account saved yet.'}
+                        ? t('Saved: {bank} • account ending {last4}', {
+                            bank: farmer.bank_name ?? '',
+                            last4: bankLast4,
+                          })
+                        : t('No bank account saved yet.')}
                     </span>
                     <PendingButton
-                      pendingLabel="Saving bank details…"
+                      pendingLabel={t('Saving bank details…')}
                       className={`${PRIMARY_BUTTON} w-full sm:w-auto`}
                     >
-                      Save bank details
+                      {t('Save bank details')}
                     </PendingButton>
                   </div>
                 </form>

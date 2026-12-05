@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { createTranslator, DEFAULT_LOCALE, type Locale } from '@/lib/i18n';
 import ThemeToggle from './ThemeToggle';
 
 /**
@@ -14,6 +15,7 @@ export default function AuthFrame({
   points,
   footnote,
   children,
+  locale = DEFAULT_LOCALE,
 }: {
   eyebrow: string;
   title: string;
@@ -21,7 +23,10 @@ export default function AuthFrame({
   points: string[];
   footnote?: ReactNode;
   children: ReactNode;
+  locale?: Locale;
 }) {
+  const t = createTranslator(locale);
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-ink">
       <header className="border-b border-line bg-surface/80 backdrop-blur">
@@ -37,7 +42,7 @@ export default function AuthFrame({
             <span className="leading-tight">
               <span className="block text-sm font-medium tracking-tight">MiwaConnect Kenya</span>
               <span className="hidden text-[11px] text-ink-soft sm:block">
-                Bridging farmers to sugarcane factories
+                {t('Bridging farmers to sugarcane factories')}
               </span>
             </span>
           </Link>
@@ -47,7 +52,7 @@ export default function AuthFrame({
               href="/"
               className="inline-flex items-center rounded-md border border-line px-3 py-2 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
             >
-              ← Prices
+              {t('← Prices')}
             </Link>
           </div>
         </div>
@@ -59,7 +64,7 @@ export default function AuthFrame({
             {eyebrow}
           </p>
           <h2 className="text-3xl font-medium leading-tight tracking-tight sm:text-4xl">
-            Your farm, priced and documented.
+            {t('Your farm, priced and documented.')}
           </h2>
           <ul className="space-y-3 text-sm">
             {points.map((point) => (

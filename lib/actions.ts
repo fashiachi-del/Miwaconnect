@@ -17,7 +17,13 @@ import type {
 import { normalizeKenyanPhone } from '@/lib/phone';
 import { hashPassword, passwordProblem, verifyPassword } from '@/lib/password';
 import { checkRateLimit, resetRateLimit } from '@/lib/rate-limit';
-import { clearFarmerSession, getFarmerPhone, setFarmerSession } from '@/lib/session';
+import { isLocale } from '@/lib/i18n';
+import {
+  clearFarmerSession,
+  getFarmerPhone,
+  setFarmerSession,
+  setLocaleCookie,
+} from '@/lib/session';
 
 type NeonSql = ReturnType<typeof neon>;
 
@@ -50,7 +56,7 @@ async function queryRows<T>(text: string, params: unknown[] = []): Promise<T[]> 
 // Columns safe to send to the browser. password_hash is deliberately absent.
 const FARMER_COLUMNS = `farmer_id, full_name, phone_number, county_ward, plot_size_acres,
   contract_status, bank_name, bank_branch, bank_account_name, bank_account_number,
-  latitude, longitude, location_accuracy_m, alerts_opt_in, created_at`;
+  latitude, longitude, location_accuracy_m, alerts_opt_in, language, created_at`;
 
 async function clientIp(): Promise<string> {
   const requestHeaders = await headers();
@@ -286,6 +292,27 @@ export async function registerFarmer(
 export async function logoutFarmer(): Promise<void> {
   await clearFarmerSession();
   redirect('/');
+}
+
+/**
+ * Save the English/Kiswahili choice. The cookie is always written so guests and
+ * the auth pages follow the same choice; the farmer row is updated when a
+ * session exists.
+ */
+export async function setFarmerLanguage(formData: FormData): Promise<void> {
+  const language = formData.get('language');
+  if (!isLocale(language)) return;
+
+  await setLocaleCookie(language);
+
+  const farmerId = await sessionFarmerId();
+  if (farmerId) {
+    await sql`
+      UPDATE farmers SET language = ${language} WHERE farmer_id = ${farmerId}
+    `;
+  }
+
+  revalidatePath('/portal');
 }
 
 export async function updateFarmerProfile(formData: FormData): Promise<void> {
