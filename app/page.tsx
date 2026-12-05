@@ -3,21 +3,30 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getAppData } from '@/lib/actions';
+import { getLocaleCookie } from '@/lib/session';
+import { LanguageSwitch } from '@/components/LanguagePicker';
+import { createTranslator, localeTag, type Locale, type Translate } from '@/lib/i18n';
 import PhotoCarousel from '@/components/PhotoCarousel';
 import ScrollReveal from '@/components/ScrollReveal';
 import ThemeToggle from '@/components/ThemeToggle';
 import type { Factory } from '@/lib/types';
 
+// The layout appends "| MiwaConnect Kenya", so the page names its own topic.
 export const metadata: Metadata = {
-  title: 'MiwaConnect Kenya — Know what your cane is worth',
+  title: 'Know what your cane is worth',
   description:
     'Compare cane gate prices from Kenyan sugar factories, estimate transport, book a factory lorry and see every weighbridge deduction before you are paid.',
+  alternates: { canonical: '/' },
 };
 
-const kes = (value: number) => value.toLocaleString('en-KE');
+const kes = (value: number, locale: Locale) => value.toLocaleString(localeTag(locale));
 
-const fmtUpdate = (value: string) =>
-  new Date(value).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' });
+const fmtUpdate = (value: string, locale: Locale) =>
+  new Date(value).toLocaleDateString(localeTag(locale), {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 
 function Arrow() {
   return (
@@ -72,7 +81,15 @@ function WalletIcon() {
   );
 }
 
-function LivePriceCard({ factory }: { factory: Factory }) {
+function LivePriceCard({
+  factory,
+  locale,
+  t,
+}: {
+  factory: Factory;
+  locale: Locale;
+  t: Translate;
+}) {
   const price = Number(factory.price_per_tonne_kes);
   const transport = Number(factory.transport_rate_0_15km);
   const net = price - transport;
@@ -85,36 +102,39 @@ function LivePriceCard({ factory }: { factory: Factory }) {
           <p className="mt-0.5 text-xs text-ink-soft">{factory.location}</p>
         </div>
         <span className="shrink-0 text-[11px] uppercase tracking-wide text-ink-soft">
-          {factory.payment_speed_rating}
+          {t(factory.payment_speed_rating)}
         </span>
       </div>
 
       <div className="mt-5 flex items-baseline gap-1.5">
-        <span className="text-2xl font-medium tracking-tight text-ink">KES {kes(price)}</span>
-        <span className="text-xs text-ink-soft">/ tonne</span>
+        <span className="text-2xl font-medium tracking-tight text-ink">
+          KES {kes(price, locale)}
+        </span>
+        <span className="text-xs text-ink-soft">{t('/ tonne')}</span>
       </div>
 
       <dl className="mt-4 space-y-1.5 border-t border-dashed border-line pt-3 text-xs">
         <div className="flex justify-between gap-3 text-ink-muted">
-          <dt>Factory transport (0–15 km)</dt>
-          <dd className="tabular-nums">− KES {kes(transport)}</dd>
+          <dt>{t('Factory transport (0–15 km)')}</dt>
+          <dd className="tabular-nums">− KES {kes(transport, locale)}</dd>
         </div>
         <div className="flex justify-between gap-3 font-medium text-ink">
-          <dt>Est. net per tonne</dt>
-          <dd className="tabular-nums">KES {kes(net)}</dd>
+          <dt>{t('Est. net per tonne')}</dt>
+          <dd className="tabular-nums">KES {kes(net, locale)}</dd>
         </div>
       </dl>
 
       <div className="mt-4 flex items-center justify-between gap-3 text-xs text-ink-soft">
         <span>
-          Queue: <strong className="font-medium text-subtle-ink">{factory.queue_status}</strong>
+          {t('Queue:')}{' '}
+          <strong className="font-medium text-subtle-ink">{t(factory.queue_status)}</strong>
         </span>
         {/* Always visible: a hover-only arrow does not exist on a phone. */}
         <Link
           href="/portal"
           className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition group-hover:text-ink"
         >
-          Compare in portal
+          {t('Compare in portal')}
           <Arrow />
         </Link>
       </div>
@@ -122,7 +142,7 @@ function LivePriceCard({ factory }: { factory: Factory }) {
   );
 }
 
-async function LivePrices() {
+async function LivePrices({ locale, t }: { locale: Locale; t: Translate }) {
   let factories: Factory[] = [];
 
   try {
@@ -135,15 +155,15 @@ async function LivePrices() {
   if (factories.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-line-strong bg-surface p-8 text-center">
-        <p className="text-sm font-medium text-ink">Gate prices are being updated.</p>
+        <p className="text-sm font-medium text-ink">{t('Gate prices are being updated.')}</p>
         <p className="mt-1 text-sm text-ink-muted">
-          Open the farmer portal to see the latest rates, or try again in a moment.
+          {t('Open the farmer portal to see the latest rates, or try again in a moment.')}
         </p>
         <Link
           href="/portal"
           className="mt-4 inline-flex items-center gap-2 rounded-md bg-inverse px-4 py-2 text-sm font-medium text-inverse-ink hover:bg-inverse-hover"
         >
-          Open the portal <Arrow />
+          {t('Open the portal')} <Arrow />
         </Link>
       </div>
     );
@@ -158,11 +178,13 @@ async function LivePrices() {
   return (
     <>
       {latestUpdate && (
-        <p className="mb-3 text-xs text-ink-faint">Rates last updated {fmtUpdate(latestUpdate)}</p>
+        <p className="mb-3 text-xs text-ink-faint">
+          {t('Rates last updated {date}', { date: fmtUpdate(latestUpdate, locale) })}
+        </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {factories.slice(0, 9).map((factory) => (
-          <LivePriceCard key={factory.factory_id} factory={factory} />
+          <LivePriceCard key={factory.factory_id} factory={factory} locale={locale} t={t} />
         ))}
       </div>
     </>
@@ -179,53 +201,57 @@ function PriceSkeleton() {
   );
 }
 
-const STEPS = [
+const steps = (t: Translate) => [
   {
-    title: 'Register with your M-Pesa number',
-    body: 'No app to install. You get a farmer ID such as F-0001 the moment you sign up.',
+    title: t('Register with your M-Pesa number'),
+    body: t('No app to install. You get a farmer ID such as F-0001 the moment you sign up.'),
     icon: <Sprout />,
   },
   {
-    title: 'Compare the real net price',
-    body: 'Pick your distance band and see gate price minus factory transport, side by side.',
+    title: t('Compare the real net price'),
+    body: t('Pick your distance band and see gate price minus factory transport, side by side.'),
     icon: <ScaleIcon />,
   },
   {
-    title: 'Book a factory lorry',
-    body: 'Send a harvest booking to the mill, with your tonnage, date and cutting crew needs.',
+    title: t('Book a factory lorry'),
+    body: t('Send a harvest booking to the mill, with your tonnage, date and cutting crew needs.'),
     icon: <TruckIcon />,
   },
   {
-    title: 'Track the ticket to the payout',
-    body: 'When the weighbridge ticket is entered, every deduction and your net cash appear.',
+    title: t('Track the ticket to the payout'),
+    body: t('When the weighbridge ticket is entered, every deduction and your net cash appear.'),
     icon: <WalletIcon />,
   },
 ];
 
-const FAQS = [
+const faqs = (t: Translate) => [
   {
-    q: 'Is MiwaConnect an official Kenya Sugar Board service?',
-    a: 'No. MiwaConnect is an independent tool for farmers and factory clerks. Gate prices are entered by clerks and can differ from KSB notices or the price on your contract. Always confirm the final rate with your factory before delivery.',
+    q: t('Is MiwaConnect an official Kenya Sugar Board service?'),
+    a: t('No. MiwaConnect is an independent tool for farmers and factory clerks. Gate prices are entered by clerks and can differ from KSB notices or the price on your contract. Always confirm the final rate with your factory before delivery.'),
   },
   {
-    q: 'Do I need a smartphone or an app?',
-    a: 'You only need a browser. The portal is built to work on a basic phone, and nothing is installed. Your M-Pesa number and a password you choose are the login.',
+    q: t('Do I need a smartphone or an app?'),
+    a: t('You only need a browser. The portal is built to work on a basic phone, and nothing is installed. Your M-Pesa number and a password you choose are the login.'),
   },
   {
-    q: 'How is my net payout calculated?',
-    a: 'Payable weight is gross weight minus tare, reduced by the trash percentage. That weight is multiplied by the factory price, then transport, harvesting, input advances and cess are deducted. The database calculates the figures when a clerk saves the ticket, so the same numbers appear on your screen.',
+    q: t('How is my net payout calculated?'),
+    a: t('Payable weight is gross weight minus tare, reduced by the trash percentage. That weight is multiplied by the factory price, then transport, harvesting, input advances and cess are deducted. The database calculates the figures when a clerk saves the ticket, so the same numbers appear on your screen.'),
   },
   {
-    q: 'Why does each factory show a different price?',
-    a: 'Mills set their own gate prices, payment timelines and queue positions. Transport also changes with distance, which is why the portal compares net value for 0–15 km, 16–30 km and 31+ km.',
+    q: t('Why does each factory show a different price?'),
+    a: t('Mills set their own gate prices, payment timelines and queue positions. Transport also changes with distance, which is why the portal compares net value for 0–15 km, 16–30 km and 31+ km.'),
   },
   {
-    q: 'What happens if the price changes after I book?',
-    a: 'Your payout uses the price recorded on the weighbridge ticket on the day of delivery, not the price shown when you booked. The booking is your place in the queue; the ticket is the money.',
+    q: t('What happens if the price changes after I book?'),
+    a: t('Your payout uses the price recorded on the weighbridge ticket on the day of delivery, not the price shown when you booked. The booking is your place in the queue; the ticket is the money.'),
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const locale = await getLocaleCookie();
+  const t = createTranslator(locale);
+  const STEPS = steps(t);
+  const FAQS = faqs(t);
   // Illustrative settlement figures, computed rather than typed, so the maths
   // on the hero card always adds up.
   const grossTonnes = 24;
@@ -246,7 +272,7 @@ export default function Home() {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-inverse focus:px-4 focus:py-2 focus:text-sm focus:text-inverse-ink"
       >
-        Skip to content
+        {t('Skip to content')}
       </a>
 
       <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
@@ -267,10 +293,10 @@ export default function Home() {
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm text-ink-muted lg:flex">
-            <a href="#prices" className="hover:text-ink">Gate prices</a>
-            <a href="#how" className="hover:text-ink">How it works</a>
-            <a href="#deductions" className="hover:text-ink">Payouts</a>
-            <a href="#faq" className="hover:text-ink">Questions</a>
+            <a href="#prices" className="hover:text-ink">{t('Gate prices')}</a>
+            <a href="#how" className="hover:text-ink">{t('How it works')}</a>
+            <a href="#deductions" className="hover:text-ink">{t('Payouts')}</a>
+            <a href="#faq" className="hover:text-ink">{t('Questions')}</a>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4">
@@ -278,15 +304,16 @@ export default function Home() {
               href="/admin"
               className="hidden text-sm text-ink-muted hover:text-ink sm:inline-flex"
             >
-              Clerk login
+              {t('Clerk login')}
             </Link>
             <ThemeToggle />
+            <LanguageSwitch locale={locale} label={t('Language')} showLabel={false} />
             <Link
               href="/portal"
               className="inline-flex items-center gap-2 rounded-md bg-inverse px-3 py-2 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover sm:px-4"
             >
               <span className="sm:hidden">Portal</span>
-              <span className="hidden sm:inline">Farmer portal</span>
+              <span className="hidden sm:inline">{t('Farmer portal')}</span>
               <span className="hidden sm:inline-flex">
                 <Arrow />
               </span>
@@ -313,25 +340,28 @@ export default function Home() {
             {/* Motto: small caps between two rules, so it reads as a statement rather than a subtitle. */}
             <p className="mx-auto mt-4 flex items-center justify-center gap-3 text-[0.7rem] font-medium uppercase leading-relaxed tracking-[0.16em] text-ink sm:mt-5 sm:text-[0.95rem] sm:tracking-[0.26em]">
               <span aria-hidden="true" className="hidden h-px w-10 shrink-0 bg-ink-faint sm:block lg:w-14" />
-              <span className="text-balance">Bridging Farmers to Sugarcane Factories</span>
+              <span className="text-balance">
+                {t('Bridging Farmers to Sugarcane Factories')}
+              </span>
               <span aria-hidden="true" className="hidden h-px w-10 shrink-0 bg-ink-faint sm:block lg:w-14" />
             </p>
             <p className="mx-auto mt-6 max-w-[38rem] text-pretty text-[1.0625rem] leading-relaxed text-ink-muted sm:mt-8 sm:text-xl">
-              A farmer-facing digital platform that registers independent (“private”), contracted sugarcane
-              growers across Bungoma, Kakamega, Busia and Kisumu.
+              {t(
+                'A farmer-facing digital platform that registers independent (“private”), contracted sugarcane growers across Bungoma, Kakamega, Busia and Kisumu.',
+              )}
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:mt-10 sm:flex-row sm:gap-4">
               <Link
                 href="/login"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-inverse px-10 py-4 text-base font-semibold tracking-tight text-inverse-ink transition hover:bg-inverse-hover sm:w-auto sm:min-w-44"
               >
-                Login
+                {t('Login')}
               </Link>
               <Link
                 href="/register"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-line-strong bg-surface/80 px-10 py-4 text-base font-semibold tracking-tight text-ink backdrop-blur transition hover:border-ink sm:w-auto sm:min-w-44"
               >
-                Register
+                {t('Register')}
               </Link>
             </div>
           </div>
@@ -345,16 +375,17 @@ export default function Home() {
           >
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
-                Built for Kenyan cane growers
+                {t('Built for Kenyan cane growers')}
               </p>
 
               <h2 className="mt-5 text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
-                Know what your cane is worth before the lorry leaves.
+                {t('Know what your cane is worth before the lorry leaves.')}
               </h2>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
-                Compare gate prices from ten Kenyan sugar factories, see what transport really costs,
-                book a factory lorry, and follow every weighbridge deduction down to the shilling.
+                {t(
+                  'Compare gate prices from ten Kenyan sugar factories, see what transport really costs, book a factory lorry, and follow every weighbridge deduction down to the shilling.',
+                )}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -362,25 +393,26 @@ export default function Home() {
                   href="/portal"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-inverse px-6 py-3 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover sm:w-auto"
                 >
-                  Check gate prices <Arrow />
+                  {t('Check gate prices')} <Arrow />
                 </Link>
                 <a
                   href="#deductions"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-line-strong px-6 py-3 text-sm font-medium text-ink transition hover:border-ink sm:w-auto"
                 >
-                  See how payouts work
+                  {t('See how payouts work')}
                 </a>
               </div>
 
               <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-soft">
-                <li className="flex items-center gap-1.5"><Check /> Free to use</li>
-                <li className="flex items-center gap-1.5"><Check /> No app to install</li>
-                <li className="flex items-center gap-1.5"><Check /> Works on any phone</li>
+                <li className="flex items-center gap-1.5"><Check /> {t('Free to use')}</li>
+                <li className="flex items-center gap-1.5"><Check /> {t('No app to install')}</li>
+                <li className="flex items-center gap-1.5"><Check /> {t('Works on any phone')}</li>
               </ul>
 
               <p className="mt-8 max-w-lg border-t border-line pt-5 text-xs leading-relaxed text-ink-soft">
-                Covering Mumias, Nzoia, Chemelil, Muhoroni, Sony, Kibos, Butali, Sukari,
-                West Kenya and Transmara.
+                {t(
+                  'Covering Mumias, Nzoia, Chemelil, Muhoroni, Sony, Kibos, Butali, Sukari, West Kenya and Transmara.',
+                )}
               </p>
             </div>
 
@@ -390,69 +422,76 @@ export default function Home() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">
-                      Sample weighbridge statement
+                      {t('Sample weighbridge statement')}
                     </p>
-                    <p className="mt-1 text-sm font-medium">Ticket WB-2481 · Nzoia Sugar</p>
+                    <p className="mt-1 text-sm font-medium">
+                      {t('Ticket WB-2481 · Nzoia Sugar')}
+                    </p>
                   </div>
                   <span className="text-[10px] uppercase tracking-wide text-ink-faint">
-                    Illustrative
+                    {t('Illustrative')}
                   </span>
                 </div>
 
                 <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-line p-3 text-xs">
                   <div>
-                    <p className="text-ink-soft">Gross weight</p>
+                    <p className="text-ink-soft">{t('Gross weight')}</p>
                     <p className="mt-0.5 font-medium tabular-nums">{grossTonnes.toFixed(1)} t</p>
                   </div>
                   <div>
-                    <p className="text-ink-soft">Tare</p>
+                    <p className="text-ink-soft">{t('Tare')}</p>
                     <p className="mt-0.5 font-medium tabular-nums">{tareTonnes.toFixed(1)} t</p>
                   </div>
                   <div>
-                    <p className="text-ink-soft">Trash deducted</p>
+                    <p className="text-ink-soft">{t('Trash deducted')}</p>
                     <p className="mt-0.5 font-medium tabular-nums">{trashPercent}%</p>
                   </div>
                   <div>
-                    <p className="text-ink-soft">Payable weight</p>
+                    <p className="text-ink-soft">{t('Payable weight')}</p>
                     <p className="mt-0.5 font-medium tabular-nums text-ink">{payable.toFixed(3)} t</p>
                   </div>
                 </div>
 
                 <dl className="mt-5 space-y-2.5 text-sm">
                   <div className="flex items-center justify-between">
-                    <dt className="text-ink-muted">Gross value ({kes(pricePerTonne)}/t)</dt>
-                    <dd className="font-medium tabular-nums">KES {kes(grossValue)}</dd>
+                    <dt className="text-ink-muted">
+                      {t('Gross value ({price}/t)', { price: kes(pricePerTonne, locale) })}
+                    </dt>
+                    <dd className="font-medium tabular-nums">KES {kes(grossValue, locale)}</dd>
                   </div>
                   <div className="flex items-center justify-between text-ink-muted">
-                    <dt>Factory transport</dt>
-                    <dd className="tabular-nums">− KES {kes(transport)}</dd>
+                    <dt>{t('Factory transport')}</dt>
+                    <dd className="tabular-nums">− KES {kes(transport, locale)}</dd>
                   </div>
                   <div className="flex items-center justify-between text-ink-muted">
-                    <dt>Cutters</dt>
-                    <dd className="tabular-nums">− KES {kes(cutters)}</dd>
+                    <dt>{t('Cutters')}</dt>
+                    <dd className="tabular-nums">− KES {kes(cutters, locale)}</dd>
                   </div>
                   <div className="flex items-center justify-between text-ink-muted">
-                    <dt>Input advance</dt>
-                    <dd className="tabular-nums">− KES {kes(inputLoan)}</dd>
+                    <dt>{t('Input advance')}</dt>
+                    <dd className="tabular-nums">− KES {kes(inputLoan, locale)}</dd>
                   </div>
                   <div className="flex items-center justify-between text-ink-muted">
-                    <dt>Cess levy</dt>
-                    <dd className="tabular-nums">− KES {kes(cess)}</dd>
+                    <dt>{t('Cess levy')}</dt>
+                    <dd className="tabular-nums">− KES {kes(cess, locale)}</dd>
                   </div>
                 </dl>
 
                 <div className="mt-5 rounded-xl bg-inverse px-4 py-3.5 text-inverse-ink">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-medium uppercase tracking-wider text-inverse-muted">
-                      Net cash to farmer
+                      {t('Net cash to farmer')}
                     </span>
-                    <span className="text-xl font-medium tabular-nums">KES {kes(netPayout)}</span>
+                    <span className="text-xl font-medium tabular-nums">
+                      KES {kes(netPayout, locale)}
+                    </span>
                   </div>
                 </div>
 
                 <p className="mt-4 text-[11px] leading-relaxed text-ink-faint">
-                  Illustrative figures only. Your statement uses the price and deductions recorded
-                  against your own ticket.
+                  {t(
+                    'Illustrative figures only. Your statement uses the price and deductions recorded against your own ticket.',
+                  )}
                 </p>
               </div>
             </div>
@@ -466,10 +505,10 @@ export default function Home() {
             className="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 px-4 py-8 sm:px-6 lg:grid-cols-4"
           >
             {[
-              { value: '10', label: 'sugar factories compared' },
-              { value: '3', label: 'transport distance bands' },
-              { value: '100%', label: 'of deductions shown' },
-              { value: '1', label: 'M-Pesa number to sign in' },
+              { value: '10', label: t('sugar factories compared') },
+              { value: '3', label: t('transport distance bands') },
+              { value: '100%', label: t('of deductions shown') },
+              { value: '1', label: t('M-Pesa number to sign in') },
             ].map((stat) => (
               <div key={stat.label} className="px-2 text-center lg:border-l lg:border-line lg:first:border-l-0">
                 <p className="text-2xl font-medium tracking-tight text-ink sm:text-3xl">{stat.value}</p>
@@ -484,30 +523,36 @@ export default function Home() {
           <div data-reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">Today at the gate</p>
-                <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Cane prices, side by side.</h2>
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
+                  {t('Today at the gate')}
+                </p>
+                <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
+                  {t('Cane prices, side by side.')}
+                </h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">
-                  Gate price per tonne and the estimated net after factory transport for a 0–15 km
-                  farm. Rates are maintained by factory clerks and update as the season moves.
+                  {t(
+                    'Gate price per tonne and the estimated net after factory transport for a 0–15 km farm. Rates are maintained by factory clerks and update as the season moves.',
+                  )}
                 </p>
               </div>
               <Link
                 href="/portal"
                 className="inline-flex items-center gap-2 rounded-md border border-line-strong px-4 py-2 text-sm font-medium text-ink hover:border-ink"
               >
-                Compare all bands <Arrow />
+                {t('Compare all bands')} <Arrow />
               </Link>
             </div>
 
             <div className="mt-8">
               <Suspense fallback={<PriceSkeleton />}>
-                <LivePrices />
+                <LivePrices locale={locale} t={t} />
               </Suspense>
             </div>
 
             <p className="mt-6 text-xs text-ink-faint">
-              Net figures subtract factory transport only. Cutting, input advances and cess are shown
-              on your weighbridge statement.
+              {t(
+                'Net figures subtract factory transport only. Cutting, input advances and cess are shown on your weighbridge statement.',
+              )}
             </p>
           </div>
         </section>
@@ -516,11 +561,16 @@ export default function Home() {
         <section id="how" className="scroll-mt-24 border-y border-line">
           <div data-reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">From shamba to payout</p>
-              <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Four steps, no paperwork shuffle.</h2>
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
+                {t('From shamba to payout')}
+              </p>
+              <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
+                {t('Four steps, no paperwork shuffle.')}
+              </h2>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                The portal replaces the phone calls and the notebook: one place for the price you were
-                offered, the lorry you booked, and the money the factory says you earned.
+                {t(
+                  'The portal replaces the phone calls and the notebook: one place for the price you were offered, the lorry you booked, and the money the factory says you earned.',
+                )}
               </p>
             </div>
 
@@ -547,14 +597,15 @@ export default function Home() {
         <section className="border-y border-line">
           <div data-reveal className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
-              The rule we build around
+              {t('The rule we build around')}
             </p>
             <p className="mx-auto mt-5 max-w-2xl text-balance text-2xl italic leading-snug tracking-tight sm:text-3xl">
-              A farmer should never have to guess what the factory paid for.
+              {t('A farmer should never have to guess what the factory paid for.')}
             </p>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">
-              Weights, transport, cutters, advances and cess are recorded once, on the ticket, and
-              the same figures are shown to the grower and the clerk. Nobody retypes a payout.
+              {t(
+                'Weights, transport, cutters, advances and cess are recorded once, on the ticket, and the same figures are shown to the grower and the clerk. Nobody retypes a payout.',
+              )}
             </p>
           </div>
         </section>
@@ -566,22 +617,24 @@ export default function Home() {
             className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2"
           >
             <div>
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">No mystery arithmetic</p>
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
+                {t('No mystery arithmetic')}
+              </p>
               <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
-                Every shilling has a name and a line.
+                {t('Every shilling has a name and a line.')}
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-ink-muted">
-                Factory deductions used to arrive as a single number at the end of the season. Here
-                they arrive as a statement: weights, transport, cutters, input advances and cess,
-                each one visible before you accept the payment.
+                {t(
+                  'Factory deductions used to arrive as a single number at the end of the season. Here they arrive as a statement: weights, transport, cutters, input advances and cess, each one visible before you accept the payment.',
+                )}
               </p>
 
               <ul className="mt-7 space-y-3 text-sm">
                 {[
-                  'Payable weight calculated from gross, tare and trash — not retyped by hand.',
-                  'Transport compared across 0–15 km, 16–30 km and 31+ km before booking.',
-                  'The same stored figures power the clerk view and the farmer statement.',
-                  'A failed ticket entry cannot quietly invent a different payout.',
+                  t('Payable weight calculated from gross, tare and trash — not retyped by hand.'),
+                  t('Transport compared across 0–15 km, 16–30 km and 31+ km before booking.'),
+                  t('The same stored figures power the clerk view and the farmer statement.'),
+                  t('A failed ticket entry cannot quietly invent a different payout.'),
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <span className="mt-0.5 text-ink-soft">
@@ -596,40 +649,43 @@ export default function Home() {
                 href="/portal"
                 className="mt-8 inline-flex items-center gap-2 rounded-md bg-inverse px-5 py-2.5 text-sm font-medium text-inverse-ink hover:bg-inverse-hover"
               >
-                Open your statement <Arrow />
+                {t('Open your statement')} <Arrow />
               </Link>
             </div>
 
             <div className="rounded-2xl border border-line bg-surface p-6">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <p className="text-xs font-medium uppercase tracking-wider text-ink-soft">
-                  How the net is built
+                  {t('How the net is built')}
                 </p>
                 <span className="text-[10px] uppercase tracking-wide text-ink-faint">
-                  Stored in the database
+                  {t('Stored in the database')}
                 </span>
               </div>
 
               <div className="mt-5 space-y-3 text-sm">
                 <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5">
-                  <span className="text-ink-muted">Payable weight × price</span>
-                  <span className="font-medium tabular-nums">Gross value</span>
+                  <span className="text-ink-muted">{t('Payable weight × price')}</span>
+                  <span className="font-medium tabular-nums">{t('Gross value')}</span>
                 </div>
                 {['Factory transport', 'Harvesting / cutters', 'Input advance', 'Cess / levy'].map((line) => (
                   <div key={line} className="flex items-center justify-between px-3">
-                    <span className="text-ink-muted">{line}</span>
-                    <span className="font-medium tabular-nums text-ink-soft">deducted</span>
+                    <span className="text-ink-muted">{t(line)}</span>
+                    <span className="font-medium tabular-nums text-ink-soft">{t('deducted')}</span>
                   </div>
                 ))}
                 <div className="flex items-center justify-between rounded-xl bg-inverse px-3 py-3 text-inverse-ink">
-                  <span className="text-xs font-medium uppercase tracking-wider">Net payout</span>
-                  <span className="font-medium tabular-nums">what reaches you</span>
+                  <span className="text-xs font-medium uppercase tracking-wider">
+                    {t('Net payout')}
+                  </span>
+                  <span className="font-medium tabular-nums">{t('what reaches you')}</span>
                 </div>
               </div>
 
               <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-ink-faint">
-                Gross value and net payout are generated columns. They are recalculated by Postgres
-                whenever a ticket is saved, so the statement cannot drift from the inputs.
+                {t(
+                  'Gross value and net payout are generated columns. They are recalculated by Postgres whenever a ticket is saved, so the statement cannot drift from the inputs.',
+                )}
               </p>
             </div>
           </div>
@@ -640,11 +696,16 @@ export default function Home() {
           <div data-reveal className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-line">
             <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:p-12">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">For clerks and factory offices</p>
-                <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">One dashboard for prices, queues and tickets.</h2>
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
+                  {t('For clerks and factory offices')}
+                </p>
+                <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
+                  {t('One dashboard for prices, queues and tickets.')}
+                </h2>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">
-                  Update a mill gate price, change its queue status, then enter the weighbridge ticket
-                  once. The farmer sees the result immediately, with the arithmetic already done.
+                  {t(
+                    'Update a mill gate price, change its queue status, then enter the weighbridge ticket once. The farmer sees the result immediately, with the arithmetic already done.',
+                  )}
                 </p>
 
                 <div className="mt-7 flex flex-wrap gap-3">
@@ -652,22 +713,22 @@ export default function Home() {
                     href="/admin"
                     className="inline-flex items-center gap-2 rounded-md bg-inverse px-5 py-2.5 text-sm font-medium text-inverse-ink transition hover:bg-inverse-hover"
                   >
-                    Clerk dashboard <Arrow />
+                    {t('Clerk dashboard')} <Arrow />
                   </Link>
                   <a
                     href="#faq"
                     className="inline-flex items-center gap-2 rounded-md border border-line-strong px-5 py-2.5 text-sm font-medium text-ink hover:border-ink"
                   >
-                    Read the questions
+                    {t('Read the questions')}
                   </a>
                 </div>
               </div>
 
               <ul className="grid gap-3 self-center">
                 {[
-                  'Prices and payment-speed ratings in one list',
-                  'Weighbridge entry with generated deductions',
-                  'Bookings and truck plates visible to both sides',
+                  t('Prices and payment-speed ratings in one list'),
+                  t('Weighbridge entry with generated deductions'),
+                  t('Bookings and truck plates visible to both sides'),
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3 rounded-xl border border-line p-3.5 text-sm text-ink-muted">
                     <span className="mt-0.5 text-ink-soft">
@@ -684,8 +745,12 @@ export default function Home() {
         {/* FAQ */}
         <section id="faq" className="scroll-mt-24 border-t border-line">
           <div data-reveal className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-20">
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">Straight answers</p>
-            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Questions farmers ask first.</h2>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink-soft">
+              {t('Straight answers')}
+            </p>
+            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">
+              {t('Questions farmers ask first.')}
+            </h2>
 
             <div className="mt-8 space-y-3">
               {FAQS.map((faq) => (
@@ -715,11 +780,12 @@ export default function Home() {
               <Sprout />
             </div>
             <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-medium tracking-tight sm:text-4xl">
-              Better prices start with better information.
+              {t('Better prices start with better information.')}
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
-              Sign in with your M-Pesa number, compare the mills, and keep the paperwork where you
-              can see it.
+              {t(
+                'Sign in with your M-Pesa number, compare the mills, and keep the paperwork where you can see it.',
+              )}
             </p>
             <p className="mx-auto mt-4 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-soft">
               Bungoma · Kakamega · Busia · Kisumu
@@ -729,13 +795,13 @@ export default function Home() {
                 href="/portal"
                 className="inline-flex items-center gap-2 rounded-md bg-inverse px-6 py-3 text-sm font-medium text-inverse-ink hover:bg-inverse-hover"
               >
-                Enter the farmer portal <Arrow />
+                {t('Enter the farmer portal')} <Arrow />
               </Link>
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-2 rounded-md border border-line-strong px-6 py-3 text-sm font-medium text-ink hover:border-ink"
               >
-                I am a clerk
+                {t('I am a clerk')}
               </Link>
             </div>
           </div>
@@ -753,28 +819,31 @@ export default function Home() {
               className="h-auto w-48 rounded-full"
             />
             <p className="mt-4 max-w-xs text-xs leading-relaxed text-ink-soft">
-              A clearer view of cane prices, factory bookings and weighbridge payouts for Kenyan
-              growers and the clerks who serve them.
+              {t(
+                'A clearer view of cane prices, factory bookings and weighbridge payouts for Kenyan growers and the clerks who serve them.',
+              )}
             </p>
           </div>
 
           <div className="text-xs">
-            <p className="font-medium uppercase tracking-wider text-ink-faint">Explore</p>
+            <p className="font-medium uppercase tracking-wider text-ink-faint">{t('Explore')}</p>
             <ul className="mt-3 space-y-2 text-ink-muted">
-              <li><a href="#prices" className="hover:text-ink">Gate prices</a></li>
-              <li><a href="#how" className="hover:text-ink">How it works</a></li>
-              <li><a href="#deductions" className="hover:text-ink">Payout calculations</a></li>
-              <li><Link href="/portal" className="hover:text-ink">Farmer portal</Link></li>
-              <li><Link href="/admin" className="hover:text-ink">Clerk dashboard</Link></li>
+              <li><a href="#prices" className="hover:text-ink">{t('Gate prices')}</a></li>
+              <li><a href="#how" className="hover:text-ink">{t('How it works')}</a></li>
+              <li><a href="#deductions" className="hover:text-ink">{t('Payout calculations')}</a></li>
+              <li><Link href="/portal" className="hover:text-ink">{t('Farmer portal')}</Link></li>
+              <li><Link href="/admin" className="hover:text-ink">{t('Clerk dashboard')}</Link></li>
             </ul>
           </div>
 
           <div className="text-xs leading-relaxed text-ink-soft">
-            <p className="font-medium uppercase tracking-wider text-ink-faint">A note on prices</p>
+            <p className="font-medium uppercase tracking-wider text-ink-faint">
+              {t('A note on prices')}
+            </p>
             <p className="mt-3">
-              Prices shown here are indicative and maintained by factory clerks. They can differ from
-              Kenya Sugar Board notices or your contract. Confirm the final rate with your factory
-              before delivery.
+              {t(
+                'Prices shown here are indicative and maintained by factory clerks. They can differ from Kenya Sugar Board notices or your contract. Confirm the final rate with your factory before delivery.',
+              )}
             </p>
             <p className="mt-4 text-ink-faint">© MiwaConnect Kenya</p>
           </div>

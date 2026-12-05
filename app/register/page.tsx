@@ -7,9 +7,10 @@ import { createTranslator } from '@/lib/i18n';
 import { getLocaleCookie } from '@/lib/session';
 
 export const metadata: Metadata = {
-  title: 'Create a farmer account — MiwaConnect Kenya',
+  title: 'Create a farmer account',
   description:
     'Register your cane farm with your M-Pesa number to get a farmer ID, compare factory prices and book lorries.',
+  alternates: { canonical: '/register' },
 };
 
 // Reading the language cookie is a request-time read, so it sits behind a

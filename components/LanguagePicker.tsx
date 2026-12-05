@@ -61,7 +61,16 @@ export function LanguagePrompt({ locale }: { locale: Locale }) {
 }
 
 /** Compact English / Kiswahili switch for the portal header, sidebar and details tab. */
-export function LanguageSwitch({ locale, label }: { locale: Locale; label: string }) {
+export function LanguageSwitch({
+  locale,
+  label,
+  showLabel = true,
+}: {
+  locale: Locale;
+  label: string;
+  /** Set false where the pill sits next to other controls and has no room for a caption. */
+  showLabel?: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -77,9 +86,11 @@ export function LanguageSwitch({ locale, label }: { locale: Locale; label: strin
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">
-        {label}
-      </span>
+      {showLabel && (
+        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-faint">
+          {label}
+        </span>
+      )}
       <div
         className="flex gap-1 rounded-md bg-subtle p-0.5"
         role="group"

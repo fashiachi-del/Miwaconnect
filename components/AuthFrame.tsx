@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { createTranslator, DEFAULT_LOCALE, type Locale } from '@/lib/i18n';
+import { LanguageSwitch } from './LanguagePicker';
 import ThemeToggle from './ThemeToggle';
 
 /**
@@ -95,6 +96,9 @@ export default function AuthFrame({
         </aside>
 
         <section className="order-1 w-full rounded-2xl border border-line bg-surface p-6 sm:p-8 lg:order-2">
+          <div className="mb-4">
+            <LanguageSwitch locale={locale} label={t('Language')} />
+          </div>
           <h1 className="text-2xl font-medium tracking-tight sm:text-3xl">{title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">{intro}</p>
           <div className="mt-6">{children}</div>

@@ -1,6 +1,7 @@
 'use server';
 
 import { neon } from '@neondatabase/serverless';
+import { setDefaultAutoSelectFamily } from 'node:net';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -28,6 +29,12 @@ import {
 type NeonSql = ReturnType<typeof neon>;
 
 let client: NeonSql | null = null;
+
+// Neon resolves to both IPv4 and IPv6 records. On networks where the IPv6
+// route blackholes, Node's parallel connect (happy eyeballs) keeps waiting on
+// the dead IPv6 socket and every query dies with ETIMEDOUT. Connecting to the
+// resolved addresses one at a time uses the first record instead.
+setDefaultAutoSelectFamily(false);
 
 // Created lazily so importing this module never requires DATABASE_URL
 // (for example during `next build`).

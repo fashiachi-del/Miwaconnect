@@ -7,9 +7,10 @@ import { createTranslator } from '@/lib/i18n';
 import { getLocaleCookie } from '@/lib/session';
 
 export const metadata: Metadata = {
-  title: 'Log in — MiwaConnect Kenya',
+  title: 'Log in',
   description:
     'Log in with your M-Pesa number to book factory trucks, track weighbridge tickets and see your payouts.',
+  alternates: { canonical: '/login' },
 };
 
 // Reading the language cookie is a request-time read, so it sits behind a
