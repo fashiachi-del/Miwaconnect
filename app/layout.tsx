@@ -30,6 +30,9 @@ export const metadata: Metadata = {
   keywords: SITE_KEYWORDS,
   category: "agriculture",
   alternates: { canonical: "/" },
+  // Search Console URL-prefix property for https://miwaconnect.atihhub.com/.
+  // Google renders this as <meta name="google-site-verification" ...>.
+  verification: { google: "5ViaTvzwJGp7t2XGZfGqu4GSIeSp28WRzAH4XMfem8w" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
